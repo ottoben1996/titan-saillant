@@ -21,6 +21,7 @@ import { Check } from './components/ui/Icons';
 import { useSensEcran } from './components/ui/transitionEcran';
 import { useEnTeteReplie } from './components/ui/useEnTeteReplie';
 import { useRetourAuBord } from './components/ui/useRetourAuBord';
+import { lancerTransitionVue } from './components/ui/viewTransition';
 import { equipmentAlternatives } from './domain/alternatives';
 import type { WeeklyMeasurement } from './domain/measurements';
 import type { AccentId } from './domain/palettes';
@@ -112,8 +113,13 @@ export default function App() {
   }, [profile]);
 
   const changerAccent = (choisi: AccentId) => {
-    setAccent(choisi);
-    if (profile) enregistrerAccent(profile, choisi);
+    lancerTransitionVue(
+      () => {
+        setAccent(choisi);
+        if (profile) enregistrerAccent(profile, choisi);
+      },
+      { onde: true },
+    );
   };
 
   const [screen, setScreen] = useState<Screen>('home');
@@ -318,6 +324,17 @@ export default function App() {
   }, [screen]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    if (screen === 'workout' && isResting) {
+      root.dataset.ambiance = 'repos';
+    } else if (profile && screen !== 'workout' && totalsForWeek(history, new Date()).sessions >= 4) {
+      root.dataset.ambiance = 'complet';
+    } else {
+      delete root.dataset.ambiance;
+    }
+  }, [screen, isResting, profile, history]);
+
+  useEffect(() => {
     const onUpdatePending = () => setUpdateReady(true);
     window.addEventListener('coach-update-pending', onUpdatePending);
     return () => window.removeEventListener('coach-update-pending', onUpdatePending);
@@ -421,10 +438,15 @@ export default function App() {
 
   const chooseProfile = (next: ProfileId) => {
     writeLocalStorage(profileKey, next, onStorageFailure);
-    setProfile(next);
-    setScreen('home');
-    setSession(null);
-    setExerciseSheetId(null);
+    lancerTransitionVue(
+      () => {
+        setProfile(next);
+        setScreen('home');
+        setSession(null);
+        setExerciseSheetId(null);
+      },
+      { onde: true },
+    );
     // Demande faite ici, depuis un geste : hors geste, le navigateur refuse sans
     // le dire. Sans cette demande, l'origine reste évictable, et les mois
     // d'entraînement ne tiennent qu'à la clémence du navigateur.
@@ -498,7 +520,7 @@ export default function App() {
       );
     }
     writeLocalStorage(profileKey, target, onStorageFailure);
-    setProfile(target);
+    lancerTransitionVue(() => setProfile(target), { onde: true });
     const targetWeek = lireSemaineProgramme(target);
     const [targetHistory, targetLoads, targetDurations, active] = await Promise.all([
       withStorageGuard(listSessions(target), onStorageFailure, []),

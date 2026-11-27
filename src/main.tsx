@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { AppErrorBoundary } from './components/layout/ErrorBoundary';
+import { suivreOrigineGeste } from './components/ui/viewTransition';
 import { surveillerLaFluidite } from './perf/fluidite';
 import './styles.css';
 import './styles/tokens.css';
@@ -55,6 +56,7 @@ registerSW({
  * retour au premier plan. Voir src/perf/fluidite.ts.
  */
 surveillerLaFluidite();
+suivreOrigineGeste();
 
 if ('serviceWorker' in navigator) {
   let refreshing = false;

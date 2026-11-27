@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SessionTimerState } from '../../domain/types';
+import { playCountdownTick } from '../../workout/alerts';
 import { type CountdownController, createCountdown } from '../../workout/timer';
 import { getTimerAnnouncement } from '../../workout/timerAnnouncements';
 import { Pause, Play, Repeat, X } from '../ui/Icons';
@@ -178,14 +179,52 @@ export function ExerciseTimer({
     }
   };
 
-  // Anneau à la manière du minuteur d'iOS : il se vide avec le temps restant.
+  // Anneau à la manière du minuteur d'iOS : il se vide à 60 fps avec le temps restant.
   const rayon = 54;
   const circonference = 2 * Math.PI * rayon;
   const part = durationSeconds > 0 ? Math.min(1, Math.max(0, remaining / durationSeconds)) : 0;
   const enCours = started && !paused && remaining > 0;
+  const [smoothPart, setSmoothPart] = useState(part);
+  const lastTickedRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!enCours || suspended || remaining <= 0 || remaining > 3) return;
+    if (lastTickedRef.current === remaining) return;
+    lastTickedRef.current = remaining;
+    playCountdownTick(remaining === 1);
+  }, [remaining, enCours, suspended]);
+
+  useEffect(() => {
+    setSmoothPart(part);
+    const reduced =
+      typeof window !== 'undefined' &&
+      (document.documentElement.dataset.perf === 'bas' ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+    if (!enCours || suspended || durationSeconds <= 0 || reduced || typeof requestAnimationFrame !== 'function') return;
+
+    const startTime = performance.now();
+    const startPart = part;
+    const targetPart = Math.max(0, (remaining - 1) / durationSeconds);
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const elapsed = Math.min(1, (now - startTime) / 1000);
+      setSmoothPart(startPart + (targetPart - startPart) * elapsed);
+      if (elapsed < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [remaining, durationSeconds, part, enCours, suspended]);
+
+  const headAngle = smoothPart * 2 * Math.PI;
+  const headX = 60 + rayon * Math.cos(headAngle);
+  const headY = 60 + rayon * Math.sin(headAngle);
+  const isAlert = enCours && remaining <= 5;
 
   return (
-    <div className={`exercise-timer${remaining === 0 ? ' complete' : ''}`}>
+    <div className={`exercise-timer${remaining === 0 ? ' complete' : ''}${isAlert ? ' tempo-alert' : ''}`}>
       <span className="sr-only" role="status" aria-live="polite">
         {getTimerAnnouncement(remaining) ?? ''}
       </span>
@@ -198,8 +237,9 @@ export function ExerciseTimer({
             cy="60"
             r={rayon}
             strokeDasharray={circonference}
-            strokeDashoffset={circonference * (1 - part)}
+            strokeDashoffset={circonference * (1 - smoothPart)}
           />
+          {smoothPart > 0.01 && <circle className="orbit-head-dot" cx={headX} cy={headY} r="4" />}
         </svg>
         <div className="tempo-anneau-texte">
           <span className="eyebrow">Tempo</span>

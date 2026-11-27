@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { exerciseLabel } from '../../domain/labels';
 import type { WeeklyMeasurement } from '../../domain/measurements';
 import { getProgram } from '../../domain/programs';
 import type { ProfileId, WorkoutSession } from '../../domain/types';
+import { playStepTick } from '../../workout/alerts';
 import { type AdaptiveAdvice, getAdaptiveAdvice } from '../../workout/coaching';
 import { nextTargetWeek } from '../../workout/followup';
 import { muscleVolume, zoneIntensities } from '../../workout/muscleVolume';
@@ -21,7 +23,7 @@ import {
   weeklyComparison,
 } from '../../workout/summary';
 import { ArrowRight, Bolt, ChartLine, ChevronRight, TrendDown, TrendUp, Warning } from '../ui/Icons';
-import { MuscleMap } from '../ui/MuscleMap';
+import { type MuscleId, MuscleMap } from '../ui/MuscleMap';
 import { type ProgressScreen, ProgressTabs, SegmentedControl, type SegmentedOption } from '../ui/SegmentedControl';
 import { useListeAnimee } from '../ui/useListeAnimee';
 import { profileLabels } from './HomeScreen';
@@ -31,12 +33,40 @@ const DUO_OPTIONS: readonly SegmentedOption<ProfileId>[] = [
   { value: 'laura', label: profileLabels.laura },
 ];
 
+// ai-design-check-ignore-next-line locale-number-format -- coordonnée SVG
+const px = (valeur: number) => valeur.toFixed(1);
+
+/** Courbe de Bézier cubique lissée (Catmull-Rom) passant par tous les points. */
+function buildSmoothPath(coords: readonly { x: number; y: number }[], clampMaxY: number): string {
+  if (coords.length === 0) return '';
+  if (coords.length === 1) return `M ${px(coords[0].x)} ${px(coords[0].y)}`;
+  let d = `M ${px(coords[0].x)} ${px(coords[0].y)}`;
+  for (let i = 0; i < coords.length - 1; i += 1) {
+    const p0 = coords[Math.max(0, i - 1)];
+    const p1 = coords[i];
+    const p2 = coords[i + 1];
+    const p3 = coords[Math.min(coords.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = Math.min(clampMaxY, Math.max(8, p1.y + (p2.y - p0.y) / 6));
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = Math.min(clampMaxY, Math.max(8, p2.y - (p3.y - p1.y) / 6));
+    d += ` C ${px(cp1x)} ${px(cp1y)}, ${px(cp2x)} ${px(cp2y)}, ${px(p2.x)} ${px(p2.y)}`;
+  }
+  return d;
+}
+
 /* ------------------------------------------------------------------ graphe -- */
 
 function VolumeTrendChart({ points, dataKey }: { points: TrendPoint[]; dataKey: 'volume' | 'sets' }) {
+  const gradId = useId();
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const lastHapticRef = useRef<number | null>(null);
+
   const width = 640;
   const height = 200;
-  const padding = { top: 16, right: 12, bottom: 30, left: 12 };
+  const padding = { top: 20, right: 16, bottom: 30, left: 16 };
+  const baselineY = height - padding.bottom;
   const max = Math.max(1, ...points.map((point) => point[dataKey]));
   const innerWidth = width - padding.left - padding.right;
   const innerHeight = height - padding.top - padding.bottom;
@@ -45,66 +75,163 @@ function VolumeTrendChart({ points, dataKey }: { points: TrendPoint[]; dataKey: 
     x: padding.left + (points.length === 1 ? innerWidth / 2 : (index / (points.length - 1)) * innerWidth),
     y: padding.top + innerHeight - (point[dataKey] / max) * innerHeight,
   }));
-  // Coordonnées de tracé SVG : un séparateur décimal local (« 12,5 ») casserait
-  // le chemin. Ce ne sont pas des nombres affichés à la personne.
-  // ai-design-check-ignore-next-line locale-number-format -- coordonnée SVG
-  const px = (valeur: number) => valeur.toFixed(1);
-  const line = coords.map((point, index) => `${index === 0 ? 'M' : 'L'} ${px(point.x)} ${px(point.y)}`).join(' ');
-  const area = `${line} L ${px(coords.at(-1)?.x ?? padding.left)} ${height - padding.bottom} L ${px(
-    coords[0]?.x ?? padding.left,
-  )} ${height - padding.bottom} Z`;
-  const last = coords.at(-1);
+
+  const line = buildSmoothPath(coords, baselineY);
+  const area =
+    coords.length > 0
+      ? `${line} L ${px(coords[coords.length - 1].x)} ${baselineY} L ${px(coords[0].x)} ${baselineY} Z`
+      : '';
+
+  const shownIndex = activeIndex ?? coords.length - 1;
+  const activePoint = coords[shownIndex];
+  const prevPoint = shownIndex > 0 ? coords[shownIndex - 1] : null;
+  const stepDeltaPct =
+    activePoint && prevPoint && prevPoint[dataKey] > 0
+      ? Math.round(((activePoint[dataKey] - prevPoint[dataKey]) / prevPoint[dataKey]) * 100)
+      : null;
+
+  const snapFromClientX = (clientX: number) => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || coords.length === 0) return;
+    const relX = ((clientX - rect.left) / rect.width) * width;
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < coords.length; i += 1) {
+      const dist = Math.abs(coords[i].x - relX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = i;
+      }
+    }
+    if (best !== lastHapticRef.current) {
+      lastHapticRef.current = best;
+      playStepTick();
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate?.(10);
+        } catch {
+          /* ignorer */
+        }
+      }
+    }
+    setActiveIndex(best);
+  };
+
+  const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    snapFromClientX(event.clientX);
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (event.buttons === 0 && event.pointerType === 'mouse' && activeIndex === null) return;
+    snapFromClientX(event.clientX);
+  };
+
+  const endScrub = () => {
+    lastHapticRef.current = null;
+    setActiveIndex(null);
+  };
 
   return (
     <div className="trend-chart-wrap">
+      {activePoint && (
+        <div className={`trend-readout${activeIndex !== null ? ' scrubbing' : ''}`} aria-live="polite">
+          <span className="trend-readout-date">
+            {activeIndex !== null ? `Séance du ${activePoint.label}` : `Dernière séance (${activePoint.label})`}
+          </span>
+          <strong className="trend-readout-value">
+            {dataKey === 'volume' ? `${formatVolume(activePoint.volume)} kg·rép.` : `${activePoint.sets} séries`}
+          </strong>
+          {stepDeltaPct !== null && (
+            <span className={`trend-readout-delta${stepDeltaPct > 0 ? ' up' : stepDeltaPct < 0 ? ' down' : ''}`}>
+              {stepDeltaPct > 0 ? `+${stepDeltaPct}` : stepDeltaPct}%
+            </span>
+          )}
+        </div>
+      )}
       <svg
-        className="progress-chart"
+        ref={svgRef}
+        className="progress-chart scrubbable"
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={`Évolution des ${
           dataKey === 'volume' ? 'volumes' : 'séries validées'
         } sur les ${points.length} dernières séances, du plus ancien au plus récent`}
         preserveAspectRatio="none"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endScrub}
+        onPointerCancel={endScrub}
+        onPointerLeave={endScrub}
       >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
         <line
           x1={padding.left}
-          y1={height - padding.bottom}
+          y1={baselineY}
           x2={width - padding.right}
-          y2={height - padding.bottom}
-          stroke="rgba(255,255,255,.14)"
+          y2={baselineY}
+          stroke="rgba(255,255,255,.12)"
           strokeWidth="1"
         />
-        <path d={area} style={{ fill: 'rgb(var(--accent-rgb) / 0.10)' }} />
+        <path d={area} fill={`url(#${gradId})`} />
         <path
+          className="trend-line-draw"
           d={line}
           fill="none"
           style={{ stroke: 'var(--accent)' }}
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
+          pathLength={100}
         />
-        {coords.map((point) => (
-          <g key={point.sessionId}>
-            <circle
-              cx={point.x}
-              cy={point.y}
-              r="3.5"
-              fill="#0B0F0E"
-              style={{ stroke: 'var(--accent)' }}
-              strokeWidth="2.5"
-            />
-            <text x={point.x} y={height - 8} textAnchor="middle" fill="#78877E" fontSize="12">
-              {point.label}
-            </text>
-          </g>
-        ))}
+        {activePoint && activeIndex !== null && (
+          <line
+            className="trend-scrub-guide"
+            x1={activePoint.x}
+            y1={padding.top - 6}
+            x2={activePoint.x}
+            y2={baselineY}
+          />
+        )}
+        {coords.map((point, index) => {
+          const isFocused = index === shownIndex;
+          return (
+            <g key={point.sessionId}>
+              {isFocused && (
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={activeIndex !== null ? '9' : '7'}
+                  style={{ fill: 'rgb(var(--accent-rgb) / 0.22)' }}
+                />
+              )}
+              <circle
+                cx={point.x}
+                cy={point.y}
+                r={isFocused ? '4.5' : '3'}
+                fill="#0B0F0E"
+                style={{ stroke: 'var(--accent)' }}
+                strokeWidth="2.5"
+              />
+              <text
+                x={point.x}
+                y={height - 8}
+                textAnchor="middle"
+                fill={isFocused ? '#f5f5f7' : '#78877E'}
+                fontSize="12"
+              >
+                {point.label}
+              </text>
+            </g>
+          );
+        })}
       </svg>
-      {last && (
-        <p className="trend-last">
-          Dernière séance :{' '}
-          <strong>{dataKey === 'volume' ? `${formatVolume(last.volume)} kg·rép.` : `${last.sets} séries`}</strong>
-        </p>
-      )}
+      <p className="trend-scrub-hint">Glisse le doigt sur la courbe pour explorer chaque séance</p>
     </div>
   );
 }
@@ -165,6 +292,8 @@ export function ProgressionScreen({
 }: ProgressionScreenProps) {
   const listeAnimee = useListeAnimee();
   const listeZones = useListeAnimee();
+  const [selectedMuscle, setSelectedMuscle] = useState<MuscleId | null>(null);
+
   const view = useMemo(() => {
     const now = new Date();
     const completed = history.filter((item) => item.completedAt);
@@ -172,8 +301,6 @@ export function ProgressionScreen({
     const exerciseNames = new Map(
       program.days.flatMap((item) => item.exercises).map((exercise) => [exercise.id, exercise.name]),
     );
-    // Volume par zone sur sept jours glissants : la carte des fiches, en
-    // couleurs, alimentée par les séries réellement validées.
     const zones = muscleVolume(history, addDays(now, -7), now);
     return {
       completed,
@@ -202,6 +329,7 @@ export function ProgressionScreen({
   const pointAJour = Boolean(
     dernierPoint && dernierPoint.cycle === pointTarget.cycle && dernierPoint.week === pointTarget.week,
   );
+  const selectedZone = selectedMuscle ? view.zonesMuscles.find((z) => z.id === selectedMuscle) : undefined;
 
   return (
     <section className={`content progression-content progression-profile-${profile}`}>
@@ -222,8 +350,6 @@ export function ProgressionScreen({
         />
       )}
 
-      {/* Point du samedi : l'entrée vers le suivi hebdomadaire, au même endroit
-          que le reste des repères de progression. */}
       <button type="button" className="followup-cta" onClick={onOpenFollowup}>
         <span className="followup-cta-icon">
           <TrendUp size={18} />
@@ -286,8 +412,6 @@ export function ProgressionScreen({
                 <h2>Comparaison</h2>
               </div>
               <span className={`trend-chip ${volumeTrendClass}`}>
-                {/* Un seul libellé par état : deux textes frères dans la même pastille
-                    se collaient sans espace (« Première semainepas de repère »). */}
                 {week.volumeDeltaPct === null ? (
                   'Première semaine'
                 ) : (
@@ -305,8 +429,6 @@ export function ProgressionScreen({
               </span>
             </div>
             <div className="comparison-grid">
-              {/* Sans semaine de référence, un écart signé ferait croire à une
-                  progression : on affiche la valeur de la semaine, sans signe. */}
               <div className="comparison-item">
                 <span>Volume</span>
                 <strong>
@@ -413,19 +535,38 @@ export function ProgressionScreen({
               <p className="muted-copy">Renseigne une charge réelle pendant tes séries pour voir où part le volume.</p>
             ) : (
               <div className="muscle-volume-body">
-                <MuscleMap intensite={view.intensitesMuscles} titre="Répartition musculaire" />
+                <MuscleMap
+                  intensite={view.intensitesMuscles}
+                  titre="Répartition musculaire"
+                  selectedMuscle={selectedMuscle}
+                  onSelectMuscle={setSelectedMuscle}
+                />
+                {selectedZone && (
+                  <div className="muscle-detail-pill" role="status">
+                    <strong>{selectedZone.label}</strong>
+                    <span>
+                      {selectedZone.sets} série{selectedZone.sets > 1 ? 's' : ''} ·{' '}
+                      {formatVolume(selectedZone.volumeKg)} kg·rép.
+                    </span>
+                  </div>
+                )}
                 <div className="records-list" ref={listeZones}>
                   {view.zonesMuscles.slice(0, 5).map((zone, index) => (
-                    <div className="record-row" key={zone.id}>
+                    <button
+                      type="button"
+                      className={`record-row record-row-action${selectedMuscle === zone.id ? ' on' : ''}`}
+                      key={zone.id}
+                      onClick={() => setSelectedMuscle(selectedMuscle === zone.id ? null : zone.id)}
+                    >
                       <span className="record-rank">{index + 1}</span>
-                      <div className="record-main">
+                      <span className="record-main">
                         <strong>{zone.label}</strong>
                         <small>
                           {zone.sets} série{zone.sets > 1 ? 's' : ''} sur la zone
                         </small>
-                      </div>
+                      </span>
                       <span className="record-value">{formatVolume(zone.volumeKg)} kg·rép.</span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>

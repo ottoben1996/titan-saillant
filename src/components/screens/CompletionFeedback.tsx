@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { exerciseLabel } from '../../domain/labels';
 import { getProgram } from '../../domain/programs';
 import type { LoadConsigne, WorkoutSession } from '../../domain/types';
+import { playCelebrationArpeggio, playStepTick } from '../../workout/alerts';
+import { collectSessionMuscles, detectSessionPRs, shareSessionCard } from '../../workout/shareCard';
 import {
   beatenRecords,
   formatLoadKg,
@@ -12,16 +15,17 @@ import {
   sessionBestLoadKg,
   sessionVolume,
   summarizeSession,
+  totalsForWeek,
   workoutDayLabel,
 } from '../../workout/summary';
 import { SetCorrectionTimeline } from '../SetCorrectionTimeline';
-import { ArrowRight, Bolt, Check, Clock } from '../ui/Icons';
+import { ArrowRight, Bolt, Check, Clock, Share, Trophy } from '../ui/Icons';
 import { NombreAnime } from '../ui/NombreAnime';
 
 interface CompletionFeedbackProps {
   session: WorkoutSession;
   profileId?: import('../../domain/types').ProfileId;
-  /** L'historique des séances terminées : référence des écarts et des records. */
+  /** L'historique des séances terminées : référence des écarts, des records et de l'anneau. */
   history?: readonly WorkoutSession[];
   onSessionChange?: (session: WorkoutSession) => void;
   onFinish: (
@@ -32,7 +36,6 @@ interface CompletionFeedbackProps {
   ) => Promise<void> | void;
 }
 
-/** Énergie (1 à 5) : 5 « mieux que d'habitude », 3 « comme d'habitude », 1 « moins bien ». */
 const formes: readonly { label: string; energy: number }[] = Object.freeze([
   { label: "Mieux que d'habitude", energy: 5 },
   { label: "Comme d'habitude", energy: 3 },
@@ -47,12 +50,14 @@ const consignes: readonly { label: string; value: LoadConsigne }[] = Object.free
   { label: 'Alléger', value: 'decrease' },
 ]);
 
-/**
- * Quiz de fin de séance : quatre réponses, en boutons, à donner debout dans la
- * salle. Tout est facultatif — un athlète fatigué doit pouvoir terminer en un
- * geste — mais chaque réponse alimente le bilan du samedi et le coaching de la
- * prochaine séance.
- */
+const RPE_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+function rpeTone(value: number): 'doux' | 'modere' | 'fort' {
+  if (value <= 5) return 'doux';
+  if (value <= 8) return 'modere';
+  return 'fort';
+}
+
 export function CompletionFeedback({
   session,
   profileId,
@@ -61,26 +66,27 @@ export function CompletionFeedback({
   onFinish,
 }: CompletionFeedbackProps) {
   const [rpe, setRpe] = useState(() => session.perceivedExertion?.toString() ?? '');
+  const [scrubbingRpe, setScrubbingRpe] = useState<number | null>(null);
   const [energy, setEnergy] = useState(() => session.energy ?? 0);
   const [pain, setPain] = useState(() => session.pain ?? 'Aucune');
   const [painLocation, setPainLocation] = useState(() => session.painLocation ?? '');
   const [loadConsigne, setLoadConsigne] = useState<LoadConsigne | ''>(() => session.loadConsigne ?? '');
   const [notes, setNotes] = useState(() => session.notes ?? '');
   const [saving, setSaving] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
+
+  const scaleRef = useRef<HTMLDivElement | null>(null);
+  const draggedRpeRef = useRef(false);
+  const lastScrubValueRef = useRef<number | null>(null);
 
   const program = useMemo(() => (profileId ? getProgram(profileId) : undefined), [profileId]);
-
   const exercises = useMemo(
     () => program?.days.find((item) => item.id === session.dayId)?.exercises ?? [],
     [program, session.dayId],
   );
+  const noms = useMemo(() => new Map(exercises.map((item) => [item.id, item.name])), [exercises]);
 
   const summary = useMemo(() => summarizeSession(session), [session]);
-
-  /**
-   * Les écarts contre la dernière séance du même jour. Sans référence, rien ne
-   * s'affiche : une première fois n'est pas un point de comparaison.
-   */
   const comparaison = useMemo(() => {
     const precedente = previousSessionFor(history, session);
     if (!precedente) return null;
@@ -90,10 +96,74 @@ export function CompletionFeedback({
     };
   }, [history, session]);
 
-  /** Records battus cette séance, contre l'historique hors séance en cours. */
   const records = useMemo(() => beatenRecords(session, history), [history, session]);
+  const prs = useMemo(() => detectSessionPRs(session, history, noms), [session, history, noms]);
+  const muscles = useMemo(() => collectSessionMuscles(session), [session]);
 
-  const noms = useMemo(() => new Map(exercises.map((item) => [item.id, item.name])), [exercises]);
+  const weekSessionsCount = useMemo(() => {
+    const alreadyInHistory = history.some((item) => item.id === session.id && item.completedAt);
+    const base = totalsForWeek(history, new Date()).sessions;
+    return Math.min(4, alreadyInHistory ? base : base + 1);
+  }, [history, session.id]);
+
+  useEffect(() => {
+    playCelebrationArpeggio(records.length > 0 || prs.length > 0);
+  }, [records.length, prs.length]);
+
+  const pickRpeFromPoint = (clientX: number, clientY: number): number | null => {
+    const container = scaleRef.current;
+    if (!container) return null;
+    const buttons = container.querySelectorAll<HTMLButtonElement>('[data-rpe]');
+    for (const btn of buttons) {
+      const rect = btn.getBoundingClientRect();
+      if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+        const val = Number(btn.dataset.rpe);
+        if (Number.isFinite(val)) return val;
+      }
+    }
+    return null;
+  };
+
+  const onScalePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    draggedRpeRef.current = false;
+    lastScrubValueRef.current = null;
+  };
+
+  const onScalePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.buttons === 0 && event.pointerType === 'mouse') return;
+    const hit = pickRpeFromPoint(event.clientX, event.clientY);
+    if (hit === null) return;
+    if (lastScrubValueRef.current !== null && lastScrubValueRef.current !== hit) {
+      draggedRpeRef.current = true;
+    }
+    if (lastScrubValueRef.current !== hit) {
+      lastScrubValueRef.current = hit;
+      setScrubbingRpe(hit);
+      setRpe(String(hit));
+      playStepTick();
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate?.(12);
+        } catch {
+          /* ignorer */
+        }
+      }
+    }
+  };
+
+  const endScaleScrub = () => {
+    setScrubbingRpe(null);
+    lastScrubValueRef.current = null;
+  };
+
+  const handleShare = async () => {
+    const result = await shareSessionCard({ session, profileId, summary, prs, muscles });
+    if (result === 'shared') setShareStatus('Carte partagée.');
+    else if (result === 'downloaded') setShareStatus('Carte enregistrée en image PNG.');
+    else setShareStatus('Partage indisponible sur cet appareil.');
+    window.setTimeout(() => setShareStatus(''), 3500);
+  };
 
   const submit = async (skip = false) => {
     if (saving) return;
@@ -116,20 +186,76 @@ export function CompletionFeedback({
     }
   };
 
+  const rpeNumber = rpe ? Number(rpe) : 0;
+  const ringRadius = 19;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringSegLen = ringCirc / 4 - 6;
+
   return (
     <section className="content completion-screen">
-      <div className="completion-head">
-        <div className="completion-icon">
-          <Check size={30} weight="bold" />
+      <div className="completion-head completion-reveal" style={{ '--reveal-order': 0 } as React.CSSProperties}>
+        <div className="completion-icon" aria-hidden="true">
+          <Check size={30} weight="bold" className="check-trace" />
         </div>
-        <div>
+        <div className="completion-head-copy">
           <p className="eyebrow">Séance terminée</p>
           <h1>Bilan de {workoutDayLabel(summary.dayId, program)}</h1>
         </div>
+        <span
+          className="completion-week-ring"
+          role="img"
+          aria-label={`${weekSessionsCount} séance${weekSessionsCount > 1 ? 's' : ''} sur 4 cette semaine`}
+        >
+          <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+            {['s1', 's2', 's3', 's4'].map((segId, idx) => (
+              <circle
+                key={segId}
+                cx="24"
+                cy="24"
+                r={ringRadius}
+                className={`week-ring-seg ${idx < weekSessionsCount ? 'done' : 'upcoming'}`}
+                strokeDasharray={`${ringSegLen} ${ringCirc - ringSegLen}`}
+                strokeDashoffset={-(idx * (ringCirc / 4)) - 3}
+              />
+            ))}
+          </svg>
+          <b aria-hidden="true">{weekSessionsCount}/4</b>
+        </span>
       </div>
 
+      {/* Records personnels battus pendant cette séance */}
+      {records.length > 0 && (
+        <aside
+          className="pr-celebration-card completion-reveal"
+          style={{ '--reveal-order': 1 } as React.CSSProperties}
+          aria-label="Nouveaux records personnels"
+        >
+          <div className="pr-celebration-head">
+            <span className="pr-trophy-badge" aria-hidden="true">
+              <Trophy size={18} />
+            </span>
+            <div>
+              <p className="eyebrow">
+                {records.length > 1 ? `${records.length} records personnels` : 'Nouveau record personnel'}
+              </p>
+              <strong>Tu as dépassé tes meilleures charges</strong>
+            </div>
+          </div>
+          {records.slice(0, 3).map((record) => (
+            <p className="bilan-record" key={record.exerciseId}>
+              <Bolt size={15} />
+              <span>
+                Record battu — {exerciseLabel(record.exerciseId, noms.get(record.exerciseId))}
+                {'\u00a0'}: <b>{formatLoadKg(record.loadKg)} kg</b>{' '}
+                <small>(avant {formatLoadKg(record.previousLoadKg)} kg)</small>
+              </span>
+            </p>
+          ))}
+        </aside>
+      )}
+
       {/* 1. Le factuel : ce qui a réellement été accompli. */}
-      <div className="bilan-grid">
+      <div className="bilan-grid completion-reveal" style={{ '--reveal-order': 2 } as React.CSSProperties}>
         <div className="bilan-cell">
           <span>
             <Clock size={14} /> Durée
@@ -159,11 +285,7 @@ export function CompletionFeedback({
           <span>Meilleure charge</span>
           <strong>
             {summary.bestLoadKg > 0 ? (
-              <NombreAnime
-                valeur={summary.bestLoadKg}
-                decimals={Number.isInteger(summary.bestLoadKg) ? 0 : 1}
-                suffixe="kg"
-              />
+              <NombreAnime valeur={summary.bestLoadKg} decimals={1} minDecimals={0} suffixe="kg" />
             ) : (
               '—'
             )}
@@ -174,24 +296,6 @@ export function CompletionFeedback({
         </div>
       </div>
 
-      {/* Les records tombent rarement : quand il y en a un, il se voit. Les
-          valeurs restent en clair — la comparaison « avant » compte autant que
-          le nouveau chiffre. */}
-      {records.slice(0, 3).map((record) => (
-        <p className="bilan-record" key={record.exerciseId}>
-          <Bolt size={15} />
-          <span>
-            Record battu — {exerciseLabel(record.exerciseId, noms.get(record.exerciseId))}
-            {'\u00a0'}: <b>{formatLoadKg(record.loadKg)} kg</b>{' '}
-            <small>(avant {formatLoadKg(record.previousLoadKg)} kg)</small>
-          </span>
-        </p>
-      ))}
-
-      {/* Les chiffres ci-dessus sont ceux du carnet : ils comptent l'échauffement
-          et le retour au calme, parce que c'est ce qui a réellement été fait.
-          Le dire évite de les lire comme des séries de travail — la section force
-          du bilan, elle, exclut bien l'échauffement. */}
       <p className="muted-copy">
         Séries et volume comptent l’échauffement et le retour au calme : c’est le travail réellement effectué, pas
         seulement les séries de travail.
@@ -203,7 +307,7 @@ export function CompletionFeedback({
           onChange={(loggedSets) => onSessionChange({ ...session, loggedSets, updatedAt: new Date().toISOString() })}
         />
       )}
-      <div className="feedback-card">
+      <div className="feedback-card completion-reveal" style={{ '--reveal-order': 3 } as React.CSSProperties}>
         <div className="feedback-heading">
           <p className="eyebrow">Ton ressenti</p>
           <p className="muted-copy">
@@ -212,23 +316,52 @@ export function CompletionFeedback({
         </div>
 
         <div className="quiz-question">
-          <span className="quiz-label" id="quiz-rpe">
-            Effort ressenti
-          </span>
-          <div className="quiz-scale" role="group" aria-labelledby="quiz-rpe">
-            {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={`quiz-chip${rpe === String(value) ? ' on' : ''}`}
-                aria-pressed={rpe === String(value)}
-                onClick={() => setRpe(rpe === String(value) ? '' : String(value))}
-              >
-                {value}
-              </button>
-            ))}
+          <div className="quiz-label-row">
+            <span className="quiz-label" id="quiz-rpe">
+              Effort ressenti
+            </span>
+            {rpeNumber > 0 && (
+              <span className={`quiz-rpe-pill ${rpeTone(rpeNumber)}${scrubbingRpe !== null ? ' active' : ''}`}>
+                {rpeNumber}/10
+              </span>
+            )}
           </div>
-          <small className="quiz-help">{rpe ? `${rpe}/10` : '1 = très facile, 10 = effort maximal'}</small>
+          <div
+            ref={scaleRef}
+            className={`quiz-scale${scrubbingRpe !== null ? ' scrubbing' : ''}`}
+            role="group"
+            aria-labelledby="quiz-rpe"
+            onPointerDown={onScalePointerDown}
+            onPointerMove={onScalePointerMove}
+            onPointerUp={endScaleScrub}
+            onPointerCancel={endScaleScrub}
+          >
+            {RPE_VALUES.map((value) => {
+              const selected = rpe === String(value);
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  data-rpe={value}
+                  className={`quiz-chip ${rpeTone(value)}${selected ? ' on' : ''}${scrubbingRpe === value ? ' magnified' : ''}`}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    if (draggedRpeRef.current) {
+                      draggedRpeRef.current = false;
+                      return;
+                    }
+                    playStepTick();
+                    setRpe(selected ? '' : String(value));
+                  }}
+                >
+                  {value}
+                </button>
+              );
+            })}
+          </div>
+          <small className="quiz-help">
+            {rpe ? `${rpe}/10 · glisse ou touche pour ajuster` : '1 = très facile, 10 = effort maximal'}
+          </small>
         </div>
 
         <div className="quiz-question">
@@ -308,11 +441,19 @@ export function CompletionFeedback({
         </label>
       </div>
 
-      {/* 3. L'appel à l'action : dernier écran vu après une séance. */}
-      <div className="bilan-actions">
+      {/* 3. L'appel à l'action final. */}
+      <div className="bilan-actions completion-reveal" style={{ '--reveal-order': 4 } as React.CSSProperties}>
         <button className="primary-button full" onClick={() => void submit()} disabled={saving} type="button">
           {saving ? 'Enregistrement…' : 'Enregistrer et terminer'} <ArrowRight size={19} />
         </button>
+        <button className="secondary-button full share-card-btn" onClick={() => void handleShare()} type="button">
+          <Share size={18} /> Partager ma séance
+        </button>
+        {shareStatus && (
+          <p className="muted-copy share-status" role="status">
+            {shareStatus}
+          </p>
+        )}
         <button className="secondary-button full" onClick={() => void submit(true)} disabled={saving} type="button">
           Terminer sans renseigner le ressenti
         </button>

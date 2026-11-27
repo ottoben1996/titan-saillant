@@ -43,9 +43,14 @@ const navItems = [
 
 export function BottomNav({ currentScreen, onNavigate, badges }: BottomNavProps) {
   const activeScreen = navigationParent(currentScreen);
+  const activeIndex = Math.max(
+    0,
+    navItems.findIndex((item) => item.screen === activeScreen),
+  );
 
   return (
     <nav className="bottom-nav verre" aria-label="Navigation principale">
+      <span className="bottom-nav-pill" aria-hidden="true" style={{ transform: `translateX(${activeIndex * 100}%)` }} />
       {navItems.map(({ screen, label, Icon }) => {
         const active = activeScreen === screen;
         const badge = badges?.[screen] === true;

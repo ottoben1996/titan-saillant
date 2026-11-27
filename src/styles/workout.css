@@ -377,7 +377,108 @@
 .tempo-anneau-trace {
   stroke: var(--accent);
   stroke-linecap: round;
-  transition: stroke-dashoffset 1s linear;
+}
+
+.exercise-timer.tempo-alert .tempo-anneau-trace {
+  stroke: var(--rest);
+}
+
+.orbit-head-dot {
+  fill: var(--text-1);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.rest-circle-alert .orbit-head-dot,
+.exercise-timer.tempo-alert .orbit-head-dot {
+  stroke: var(--rest);
+}
+
+.workout-content .rest-circle-progress {
+  transition: stroke 0.25s ease;
+}
+
+/* Micro-célébration à la validation d'une série. */
+@keyframes carte-validee {
+  0% {
+    box-shadow:
+      var(--carte-lisere),
+      inset 0 0 0 1px rgb(var(--accent-rgb) / 0.85);
+  }
+  100% {
+    box-shadow: var(--carte-lisere);
+  }
+}
+
+.workout-content .prescription-card.validee {
+  animation: carte-validee 360ms ease-out;
+}
+
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.check-trace path {
+  stroke-dasharray: 32;
+  animation: check-draw 260ms var(--ressort) both;
+}
+
+/* Mini-pilule de repos façon Dynamic Island (quand le cockpit sort de l'écran). */
+@keyframes island-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.rest-island {
+  position: fixed;
+  top: calc(var(--sp-4) + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 25;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  padding: 0 var(--sp-7);
+  border-radius: var(--r-full);
+  color: var(--text-1);
+  font-size: var(--fs-3);
+  font-variant-numeric: tabular-nums;
+  animation: island-enter 300ms var(--ressort-vif) both;
+}
+
+.rest-island strong {
+  font-family: var(--font-chiffres);
+  font-weight: 700;
+}
+
+.rest-island span {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.rest-island-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+
+.rest-island.alerte .rest-island-dot,
+.rest-island.alerte svg {
+  background: var(--rest);
+  color: var(--rest);
 }
 
 .exercise-timer.complete .tempo-anneau-trace {
@@ -720,11 +821,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tempo-anneau-trace,
-  .reglages-fins-toggle svg {
+  .reglages-fins-toggle svg,
+  .workout-content .rest-circle-progress {
     transition: none;
   }
 
-  .serie-validee {
+  .serie-validee,
+  .rest-island,
+  .check-trace path,
+  .workout-content .prescription-card.validee {
     animation: none;
   }
 }

@@ -398,7 +398,9 @@ html[data-perf="bas"] .topbar::before {
 
 @media (prefers-reduced-motion: reduce) {
   .action-bar,
-  .next-hint {
+  .next-hint,
+  .bottom-nav-pill,
+  .segmented-thumb {
     transition: none;
   }
 }
@@ -410,4 +412,95 @@ html[data-perf="bas"] .topbar::before {
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   box-shadow: none;
   background: var(--surface-1);
+}
+
+/* ------------------------------------------- pilules glissantes (ressort) -- */
+
+.bottom-nav {
+  overflow: hidden;
+}
+
+.bottom-nav-pill {
+  position: absolute;
+  top: var(--sp-3);
+  bottom: var(--sp-3);
+  left: var(--sp-3);
+  width: calc((100% - 2 * var(--sp-3)) / 4);
+  border-radius: var(--r-full);
+  background: rgb(var(--accent-rgb) / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  pointer-events: none;
+  transition: transform 360ms var(--ressort-vif);
+}
+
+.bottom-nav button {
+  position: relative;
+  z-index: 1;
+}
+
+.bottom-nav button.active .bottom-nav-icone {
+  background: transparent;
+}
+
+/* ------------------------------------------- ambiance OLED réactive (0 loop) */
+
+html[data-ambiance="repos"] body::before {
+  background:
+    radial-gradient(58rem 38rem at 50% 0%, rgb(var(--rest-rgb) / 0.16), transparent 62%),
+    radial-gradient(36rem 28rem at 100% 35%, rgb(var(--accent-rgb) / 0.06), transparent 65%), var(--surface-0);
+}
+
+html[data-ambiance="complet"] body::before {
+  background:
+    radial-gradient(64rem 44rem at 20% 0%, rgb(var(--accent-rgb) / 0.22), transparent 62%),
+    radial-gradient(44rem 34rem at 95% 25%, rgb(var(--accent-rgb) / 0.11), transparent 65%), var(--surface-0);
+}
+
+/* Reflet spéculaire supérieur 1 px sur les cartes phares : profondeur OLED sobre. */
+.hero-card,
+.workout-content .prescription-card.compact {
+  position: relative;
+}
+
+.hero-card::after,
+.workout-content .prescription-card.compact::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, transparent 24%);
+}
+
+html[data-perf="bas"] .hero-card::after,
+html[data-perf="bas"] .workout-content .prescription-card.compact::after {
+  display: none;
+}
+
+/* ------------------------------------------ onde View Transition (accent) -- */
+
+@keyframes onde-couleurs {
+  from {
+    clip-path: circle(0px at var(--vt-x) var(--vt-y));
+  }
+  to {
+    clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y));
+  }
+}
+
+html[data-vt="onde"]::view-transition-old(root),
+html[data-vt="onde"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-vt="onde"]::view-transition-new(root) {
+  animation: onde-couleurs 360ms var(--ressort);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-vt="onde"]::view-transition-new(root) {
+    animation: none;
+  }
 }

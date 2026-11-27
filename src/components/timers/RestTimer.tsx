@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SessionTimerState } from '../../domain/types';
+import { playCountdownTick, playStepTick } from '../../workout/alerts';
 import {
   type AddRestPreset,
   applyRestPreset,
@@ -169,6 +170,7 @@ export function RestTimer({
 
   const handleAddPreset = (preset: AddRestPreset) => {
     triggerHaptic(25);
+    playStepTick();
     const next = applyRestPreset({ remainingSeconds: remaining, totalSeconds: totalDuration }, preset);
     setRemaining(next.remainingSeconds);
     setTotalDuration(next.totalSeconds);
@@ -200,6 +202,7 @@ export function RestTimer({
 
   const handleAdjustSeconds = (delta: number) => {
     triggerHaptic(25);
+    playStepTick();
     const wasPaused = paused;
     const nextRemaining = Math.max(0, remaining + delta);
     const nextTotal = Math.max(totalDuration, nextRemaining);
@@ -268,8 +271,47 @@ export function RestTimer({
   // un trait de 6 unités fait exactement 6 px, sans mise à l'échelle floue.
   const radius = 110;
   const circumference = 2 * Math.PI * radius;
-  const progressRatio = restProgressRatio({ remainingSeconds: remaining, totalSeconds: progressTotal });
-  const strokeDashoffset = circumference * (1 - progressRatio);
+  const discreteRatio = restProgressRatio({ remainingSeconds: remaining, totalSeconds: progressTotal });
+  const [smoothRatio, setSmoothRatio] = useState(discreteRatio);
+  const lastTickedSecondRef = useRef<number | null>(null);
+
+  // Micro-tick sonore discret sur 3 · 2 · 1 secondes restantes.
+  useEffect(() => {
+    if (paused || suspended || remaining <= 0 || remaining > 3) return;
+    if (lastTickedSecondRef.current === remaining) return;
+    lastTickedSecondRef.current = remaining;
+    playCountdownTick(remaining === 1);
+  }, [remaining, paused, suspended]);
+
+  // Interpolation fluide 60 fps de l'arc entre deux secondes (coupée sur appareil bridé ou mouvement réduit).
+  useEffect(() => {
+    setSmoothRatio(discreteRatio);
+    const reduced =
+      typeof window !== 'undefined' &&
+      (document.documentElement.dataset.perf === 'bas' ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+    if (paused || suspended || remaining <= 0 || reduced || typeof requestAnimationFrame !== 'function') return;
+
+    const startTime = performance.now();
+    const startRatio = discreteRatio;
+    const targetRatio = Math.max(0, (remaining - 1) / progressTotal);
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const elapsed = Math.min(1, (now - startTime) / 1000);
+      setSmoothRatio(startRatio + (targetRatio - startRatio) * elapsed);
+      if (elapsed < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [remaining, progressTotal, discreteRatio, paused, suspended]);
+
+  const strokeDashoffset = circumference * (1 - smoothRatio);
+  const headAngle = smoothRatio * 2 * Math.PI;
+  const headX = 60 + radius * Math.cos(headAngle);
+  const headY = 60 + radius * Math.sin(headAngle);
   const isAlert = remaining <= 5 && remaining > 0;
 
   return (
@@ -288,6 +330,7 @@ export function RestTimer({
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
           />
+          {smoothRatio > 0.01 && <circle className="orbit-head-dot" cx={headX} cy={headY} r="4.5" />}
         </svg>
         <div className="rest-orbit-content">
           <strong>{formatDuration(remaining)}</strong>

@@ -1,3 +1,4 @@
+import type React from 'react';
 import { calculatePlates, seChargeEnDisques } from '../../workout/plateCalculator';
 import { Warning } from './Icons';
 
@@ -99,17 +100,20 @@ export function PlateBadge({ totalLoadKg, exerciseId, barWeightKg }: PlateBadgeP
           {platesPerSide.length === 0 ? (
             <span className="plate-empty">Aucun disque</span>
           ) : (
-            platesPerSide.map((item) => {
+            platesPerSide.map((item, index) => {
               const style = IWF_COLORS[item.plateKg] ?? FALLBACK_COLOR;
               return (
                 <span
-                  key={item.plateKg}
+                  key={`${item.plateKg}-${item.count}`}
                   className={`plate-disc plate-disc-${String(item.plateKg).replace('.', '-')}`}
-                  style={{
-                    backgroundColor: style.bg,
-                    color: style.text,
-                    borderColor: style.border,
-                  }}
+                  style={
+                    {
+                      backgroundColor: style.bg,
+                      color: style.text,
+                      borderColor: style.border,
+                      '--plate-delay': `${index * 36}ms`,
+                    } as React.CSSProperties
+                  }
                 >
                   <span className="plate-hub" />
                   <span className="plate-text">

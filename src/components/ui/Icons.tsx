@@ -107,3 +107,11 @@ export const Rings = (p: IconProps) => (
 );
 /** Deux barres : le minuteur en cours se met en pause. */
 export const Pause = (p: IconProps) => <Icon {...p}>M8 5v14M16 5v14</Icon>;
+/** Partage natif : flèche sortant d'un cadre ouvert. */
+export const Share = (p: IconProps) => (
+  <Icon {...p}>M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5</Icon>
+);
+/** Trophée minimal : record personnel battu. */
+export const Trophy = (p: IconProps) => (
+  <Icon {...p}>M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3</Icon>
+);

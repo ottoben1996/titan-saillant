@@ -704,4 +704,9 @@ body {
   --duree-enfonce: 90ms;
   --duree-matiere: 220ms;
   --duree-ecran: 200ms;
+
+  /* Origine et rayon par défaut de l'onde View Transition (accent / profil). */
+  --vt-x: 50%;
+  --vt-y: 50%;
+  --vt-r: 150vmax;
 }

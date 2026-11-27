@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { WeeklyMeasurement } from '../../domain/measurements';
+import { exerciseMedia } from '../../domain/media';
 import { PROGRAM_WEEKS } from '../../domain/programs';
 import type { ProfileId, WorkoutDay, WorkoutPlan, WorkoutSession } from '../../domain/types';
 import type { SerieAssiduite } from '../../workout/assiduite';
-import { exerciseMedia } from '../../domain/media';
 import { getWorkoutExercises } from '../../workout/runner';
 import { type WeekSlotState, weeklyComparison, weekSlots, workoutDayLabel } from '../../workout/summary';
 import { Play, Repeat, Trash } from '../ui/Icons';

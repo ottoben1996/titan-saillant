@@ -73,8 +73,7 @@ describe('bilan de la semaine', () => {
     const current = mesure({ id: 'm-s3', week: 3, measuredOn: '2026-10-10T08:00:00.000Z', weightKg: 100 });
     // La fenêtre du bilan est glissante : la séance doit être d'aujourd'hui pour
     // que le test reste vrai quelle que soit la date d'exécution.
-    const recent = new Date();
-    recent.setHours(10, 0, 0, 0);
+    const recent = new Date(Date.now() - 3_600_000);
     const at = recent.toISOString();
     const avecCharge: WorkoutSession = {
       ...seance('s-charge', at),

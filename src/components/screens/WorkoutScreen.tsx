@@ -3,6 +3,7 @@ import { equipmentAlternatives } from '../../domain/alternatives';
 import { getProgram } from '../../domain/programs';
 import { tutorials } from '../../domain/tutorials';
 import type { ProfileId, SessionTimerState, WorkoutDay, WorkoutSession } from '../../domain/types';
+import { playSetValidated, playStepTick } from '../../workout/alerts';
 import { getExerciseRecommendation } from '../../workout/coaching';
 import { calculatePlateDelta } from '../../workout/duoManager';
 import { etiquettePalier, paliersDeCharge } from '../../workout/loadSteps';
@@ -29,12 +30,14 @@ import {
   Minus,
   Plus,
   Repeat,
+  Timer,
   Undo,
   Video,
 } from '../ui/Icons';
 import { NombreAnime } from '../ui/NombreAnime';
 import { PlateBadge } from '../ui/PlateBadge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/Sheet';
+import { useAppuiMaintenu } from '../ui/useAppuiMaintenu';
 import { CompletionFeedback } from './CompletionFeedback';
 
 /** Libellés des circuits du programme, écrits une fois plutôt que dérivés d'un identifiant. */
@@ -206,6 +209,11 @@ export function WorkoutScreen({
   const [loadDirty, setLoadDirty] = useState(false);
   const [durationDirty, setDurationDirty] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** Courte célébration visuelle sur le bouton et la carte à chaque série validée. */
+  const [justValidated, setJustValidated] = useState(false);
+  /** Pilule de repos compacte affichée quand le cockpit sort de l'écran ou qu'une feuille s'ouvre. */
+  const [restOutOfView, setRestOutOfView] = useState(false);
+  const restAnchorRef = useRef<HTMLDivElement | null>(null);
   // Le chemin rapide d'abord : les paliers fins restent derrière « Réglages fins ».
   const [advancedInputsOpen, setAdvancedInputsOpen] = useState(false);
   /** Série tout juste validée, annulable quelques secondes depuis la pastille. */
@@ -264,6 +272,24 @@ export function WorkoutScreen({
     return () => window.clearTimeout(minuterie);
   }, [annulable]);
 
+  useEffect(() => {
+    if (!resting) {
+      setRestOutOfView(false);
+      return;
+    }
+    const target = restAnchorRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setRestOutOfView(!entry.isIntersecting);
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [resting]);
+
   const phaseLabel =
     exercise?.kind === 'warmup'
       ? 'Échauffement'
@@ -286,28 +312,44 @@ export function WorkoutScreen({
 
   const handleAdjustLoad = (delta: number) => {
     triggerHaptic(20);
-    const current = parseSafeFloat(load, 0);
-    const nextVal = Math.max(0, Math.round((current + delta) * 10) / 10);
-    setLoad(nextVal.toString());
+    playStepTick();
+    setLoad((prev) => {
+      const current = parseSafeFloat(prev, 0);
+      const nextVal = Math.max(0, Math.round((current + delta) * 10) / 10);
+      return nextVal.toString();
+    });
     setLoadDirty(true);
   };
 
   const handleAdjustReps = (delta: number) => {
     triggerHaptic(20);
-    const current = parseSafeInt(reps, 0);
-    const nextVal = Math.max(0, current + delta);
-    setReps(nextVal.toString());
+    playStepTick();
+    setReps((prev) => {
+      const current = parseSafeInt(prev, 0);
+      return Math.max(0, current + delta).toString();
+    });
   };
 
   const handleAdjustDuration = (delta: number) => {
     triggerHaptic(20);
-    const current = parseSafeInt(duration, 0);
-    const nextVal = Math.max(0, current + delta);
-    setDuration(nextVal.toString());
+    playStepTick();
+    setDuration((prev) => {
+      const current = parseSafeInt(prev, 0);
+      return Math.max(0, current + delta).toString();
+    });
     setDurationDirty(true);
     setTimerRestartNonce((value) => value + 1);
     setTempoSkipped(false);
   };
+
+  const holdDurationMinus = useAppuiMaintenu(() => handleAdjustDuration(-5));
+  const holdDurationPlus = useAppuiMaintenu(() => handleAdjustDuration(+5));
+  const holdRepsMinus = useAppuiMaintenu(() => handleAdjustReps(-1));
+  const holdRepsPlus = useAppuiMaintenu(() => handleAdjustReps(+1));
+  const holdLoadGrandMinus = useAppuiMaintenu(() => handleAdjustLoad(-paliers.grand));
+  const holdLoadGrandPlus = useAppuiMaintenu(() => handleAdjustLoad(+paliers.grand));
+  const holdLoadFinMinus = useAppuiMaintenu(() => handleAdjustLoad(-paliers.fin));
+  const holdLoadFinPlus = useAppuiMaintenu(() => handleAdjustLoad(+paliers.fin));
 
   const isSubmittingRef = useRef(false);
 
@@ -319,7 +361,9 @@ export function WorkoutScreen({
     const numeroValide = (step.setIndex ?? 0) + 1;
     isSubmittingRef.current = true;
     setIsSubmitting(true);
+    setJustValidated(true);
     triggerHaptic(45);
+    playSetValidated();
     if (matchingTimer?.kind === 'tempo') {
       onTimerStateChange(null);
     }
@@ -334,6 +378,7 @@ export function WorkoutScreen({
       window.setTimeout(() => {
         isSubmittingRef.current = false;
         setIsSubmitting(false);
+        setJustValidated(false);
       }, 350);
     }
   };
@@ -439,8 +484,26 @@ export function WorkoutScreen({
       />
     );
 
+  const showRestIsland = resting && restSeconds > 0 && (restOutOfView || planOpen);
+
   return (
     <section className="content workout-content">
+      {showRestIsland && (
+        <button
+          type="button"
+          className={`rest-island verre${restSeconds <= 5 ? ' alerte' : ''}`}
+          aria-label={`Repos en cours\u00a0: ${formatDuration(restSeconds)}, revenir au chrono`}
+          onClick={() => {
+            setPlanOpen(false);
+            restAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }}
+        >
+          <span className="rest-island-dot" aria-hidden="true" />
+          <Timer size={15} />
+          <strong>{formatDuration(restSeconds)}</strong>
+          <span>repos</span>
+        </button>
+      )}
       <div className="workout-heading">
         {/* En-tête minimal : la phase, le nom entier, la progression, et un seul
             bouton pour tout le reste. Les trois pastilles d'action passaient sur
@@ -523,7 +586,7 @@ export function WorkoutScreen({
             />
           ) : null}
 
-          <div className={`prescription-card compact${resting ? ' repose' : ''}`}>
+          <div className={`prescription-card compact${resting ? ' repose' : ''}${justValidated ? ' validee' : ''}`}>
             {/* Décision A du 6 octobre : pendant le repos, la carte de la série
                 terminée se réduit à cette seule ligne. Ce qui reste à l'écran est
                 ce qui sert — le compte à rebours, ses boutons, et ce qu'il faut
@@ -551,18 +614,22 @@ export function WorkoutScreen({
             <div className="prescription-main">
               {prescription.durationSeconds ? (
                 <>
-                  <strong>{prescription.durationSeconds}</strong>
+                  <strong>
+                    <NombreAnime valeur={prescription.durationSeconds} decimals={0} />
+                  </strong>
                   <span>secondes</span>
                 </>
               ) : (
                 <>
-                  <strong>{prescription.repetitions}</strong>
+                  <strong>
+                    <NombreAnime valeur={prescription.repetitions ?? 0} decimals={0} />
+                  </strong>
                   <span>répétitions</span>
                 </>
               )}
-              {prescription.loadKg !== undefined && (
+              {chargeAffichee !== undefined && (
                 <b>
-                  {formatLoadKg(activeAlternative?.suggestedLoadKg?.(prescription.loadKg) ?? prescription.loadKg)} kg
+                  <NombreAnime valeur={chargeAffichee} decimals={1} minDecimals={0} suffixe="kg" />
                 </b>
               )}
             </div>
@@ -729,7 +796,7 @@ export function WorkoutScreen({
               Il monte dans le DOM, pas seulement à l'écran : un `order` CSS donne
               le bon dessin et laisse l'ordre de lecture faux. */}
           {resting && exercise ? (
-            <div className="rest-cockpit-container">
+            <div ref={restAnchorRef} className="rest-cockpit-container">
               <RestTimer
                 exerciseId={exercise.id}
                 setIndex={step.setIndex!}
@@ -813,12 +880,7 @@ export function WorkoutScreen({
                   <div className="stepper-group">
                     <span className="stepper-label">Durée (secondes)</span>
                     <div className="stepper-controls">
-                      <button
-                        type="button"
-                        className="step-btn"
-                        aria-label="Retirer 5 secondes"
-                        onClick={() => handleAdjustDuration(-5)}
-                      >
+                      <button type="button" className="step-btn" aria-label="Retirer 5 secondes" {...holdDurationMinus}>
                         <Minus size={22} />
                       </button>
                       <input
@@ -833,12 +895,7 @@ export function WorkoutScreen({
                           setTempoSkipped(false);
                         }}
                       />
-                      <button
-                        type="button"
-                        className="step-btn"
-                        aria-label="Ajouter 5 secondes"
-                        onClick={() => handleAdjustDuration(+5)}
-                      >
+                      <button type="button" className="step-btn" aria-label="Ajouter 5 secondes" {...holdDurationPlus}>
                         <Plus size={22} />
                       </button>
                     </div>
@@ -847,12 +904,7 @@ export function WorkoutScreen({
                   <div className="stepper-group">
                     <span className="stepper-label">Répétitions</span>
                     <div className="stepper-controls">
-                      <button
-                        type="button"
-                        className="step-btn"
-                        aria-label="Retirer une répétition"
-                        onClick={() => handleAdjustReps(-1)}
-                      >
+                      <button type="button" className="step-btn" aria-label="Retirer une répétition" {...holdRepsMinus}>
                         <Minus size={22} />
                       </button>
                       <input
@@ -862,12 +914,7 @@ export function WorkoutScreen({
                         value={reps}
                         onChange={(e) => setReps(e.target.value)}
                       />
-                      <button
-                        type="button"
-                        className="step-btn"
-                        aria-label="Ajouter une répétition"
-                        onClick={() => handleAdjustReps(+1)}
-                      >
+                      <button type="button" className="step-btn" aria-label="Ajouter une répétition" {...holdRepsPlus}>
                         <Plus size={22} />
                       </button>
                     </div>
@@ -882,7 +929,7 @@ export function WorkoutScreen({
                         type="button"
                         className="step-btn pas-grand"
                         aria-label={`Diminuer la charge de ${etiquettePalier(paliers.grand)} kg`}
-                        onClick={() => handleAdjustLoad(-paliers.grand)}
+                        {...holdLoadGrandMinus}
                       >
                         −{etiquettePalier(paliers.grand)}
                       </button>
@@ -900,7 +947,7 @@ export function WorkoutScreen({
                         type="button"
                         className="step-btn pas-grand"
                         aria-label={`Augmenter la charge de ${etiquettePalier(paliers.grand)} kg`}
-                        onClick={() => handleAdjustLoad(+paliers.grand)}
+                        {...holdLoadGrandPlus}
                       >
                         +{etiquettePalier(paliers.grand)}
                       </button>
@@ -928,7 +975,7 @@ export function WorkoutScreen({
                         type="button"
                         className="step-btn pas-fin"
                         aria-label={`Diminuer la charge de ${etiquettePalier(paliers.fin)} kg`}
-                        onClick={() => handleAdjustLoad(-paliers.fin)}
+                        {...holdLoadFinMinus}
                       >
                         −{etiquettePalier(paliers.fin)} kg
                       </button>
@@ -936,7 +983,7 @@ export function WorkoutScreen({
                         type="button"
                         className="step-btn pas-fin"
                         aria-label={`Augmenter la charge de ${etiquettePalier(paliers.fin)} kg`}
-                        onClick={() => handleAdjustLoad(+paliers.fin)}
+                        {...holdLoadFinPlus}
                       >
                         +{etiquettePalier(paliers.fin)} kg
                       </button>
@@ -965,11 +1012,12 @@ export function WorkoutScreen({
         <div className="barre-validation verre">
           <button
             type="button"
-            className={`primary-button full action-bar${prescription.durationSeconds && !tempoReady ? ' en-attente' : ''}`}
+            className={`primary-button full action-bar${prescription.durationSeconds && !tempoReady ? ' en-attente' : ''}${justValidated ? ' validee' : ''}`}
             onClick={() => void handleCompleteSet()}
             disabled={isSubmitting}
           >
-            <Check size={20} weight="bold" /> {isSubmitting ? 'Enregistrement…' : 'Valider la série'}
+            <Check size={20} weight="bold" className={justValidated ? 'check-trace' : undefined} />{' '}
+            {justValidated ? 'Série validée' : isSubmitting ? 'Enregistrement…' : 'Valider la série'}
           </button>
         </div>
       )}

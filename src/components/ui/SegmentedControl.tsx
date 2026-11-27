@@ -41,8 +41,22 @@ export function SegmentedControl<T extends string>({
     groupe.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus();
   };
 
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  const count = Math.max(1, options.length);
+
   return (
     <div ref={groupe} className={`segmented ${className}`.trim()} role="radiogroup" aria-label={label}>
+      <span
+        className="segmented-thumb"
+        aria-hidden="true"
+        style={{
+          width: `calc((100% - 2 * var(--sp-1)) / ${count})`,
+          transform: `translateX(${activeIndex * 100}%)`,
+        }}
+      />
       {options.map((option, index) => {
         const choisi = option.value === value;
         return (

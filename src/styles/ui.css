@@ -97,7 +97,11 @@
 }
 
 .plate-sleeve-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: var(--sp-3);
+  min-height: 64px;
   padding: var(--sp-3) var(--sp-4);
   background: var(--surface-0);
   border-radius: var(--r-md);
@@ -106,13 +110,45 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* Axe métallique du manchon qui traverse visuellement les disques. */
+.plate-sleeve-visual::before {
+  content: "";
+  position: absolute;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: var(--r-full);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.06));
+  pointer-events: none;
+}
+
 .plate-badge-list {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
   gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
-/* Disques : pastilles larges et hautes, lisibles et cliquables au pouce. */
+/* Disques cinétiques : hauteur proportionnelle au poids IWF + glissement sur le manchon. */
+@keyframes plate-slide {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .plate-disc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
   height: 44px;
   padding: 0 var(--sp-4);
@@ -121,7 +157,44 @@
   font-size: var(--fs-4);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  box-shadow: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 2px 8px rgb(0 0 0 / 0.35);
+  animation: plate-slide 320ms var(--ressort-vif) var(--plate-delay, 0ms) both;
+}
+
+.plate-disc-25 {
+  height: 54px;
+}
+
+.plate-disc-20 {
+  height: 50px;
+}
+
+.plate-disc-15 {
+  height: 46px;
+}
+
+.plate-disc-10 {
+  height: 42px;
+}
+
+.plate-disc-5 {
+  height: 38px;
+}
+
+.plate-disc-2-5 {
+  height: 34px;
+}
+
+.plate-disc-1-25 {
+  height: 30px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate-disc {
+    animation: none;
+  }
 }
 
 .plate-kg-suffix {
@@ -205,6 +278,83 @@
 .muscle-svg {
   max-width: 100%;
   height: auto;
+}
+
+.muscle-silhouette {
+  fill: rgb(255 255 255 / 0.025);
+  stroke: rgb(255 255 255 / 0.14);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+.muscle-zone {
+  transition:
+    fill var(--t-mid) var(--ease),
+    stroke var(--t-mid) var(--ease);
+}
+
+.muscle-zone.selected {
+  filter: drop-shadow(0 0 4px rgb(var(--accent-rgb) / 0.65));
+}
+
+.legend-dot.heatmap-low {
+  background: rgb(var(--accent-rgb) / 0.28);
+}
+
+.muscle-detail-pill {
+  display: grid;
+  gap: var(--sp-1);
+  margin-top: var(--sp-4);
+  padding: var(--sp-5) var(--sp-6);
+  border-radius: var(--r-lg);
+  background: rgb(var(--accent-rgb) / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.35);
+  font-size: var(--fs-3);
+}
+
+.muscle-detail-pill strong {
+  color: var(--accent);
+}
+
+.muscle-detail-pill span {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.muscle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+
+.muscle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  padding: 0 var(--sp-6);
+  border-radius: var(--r-full);
+  background: var(--carte-fond-2);
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  font-weight: 600;
+}
+
+.muscle-chip b {
+  color: var(--text-1);
+  font-family: var(--font-chiffres);
+  font-variant-numeric: tabular-nums;
+}
+
+.muscle-chip.on {
+  background: rgb(var(--accent-rgb) / 0.18);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.5);
+}
+
+.muscle-chip.on b {
+  color: var(--accent);
 }
 
 .figure-label {
