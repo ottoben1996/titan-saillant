@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react';
 import type { ProfileId } from '../../domain/types';
 import { listSessions } from '../../storage/sessionRepository';
 import { totalsForWeek } from '../../workout/summary';
-import { ChevronRight } from '../ui/Icons';
+import { FullScreenButton } from '../ui/FullScreenButton';
+import { ArrowRight, Barbell, Bolt, Calendar, Lock } from '../ui/Icons';
 import { LogoMark } from '../ui/LogoMark';
 
 const PROFILES: ReadonlyArray<{ id: ProfileId; name: string; description: string }> = [
-  { id: 'ottman', name: 'Ottman', description: 'Programme force & cardio' },
-  { id: 'laura', name: 'Laura', description: 'Programme tonique & cardio' },
+  { id: 'ottman', name: 'Ottman', description: 'Force & cardio' },
+  { id: 'laura', name: 'Laura', description: 'Tonique & cardio' },
 ];
 
 interface ProfileChooserProps {
-  onChoose: (profile: ProfileId) => void;
+  onChoose: (profile: ProfileId, origin: DOMRect) => void;
 }
 
 type ProfileLoadState =
@@ -53,25 +54,25 @@ export function ProfileChooser({ onChoose }: ProfileChooserProps) {
   }, [retryToken]);
 
   return (
-    <main className="app-shell profile-screen">
-      <section className="profile-card">
-        {/* Le nom de l'application est écrit en texte : aucun aria-label sur un
-            conteneur sans rôle, que les lecteurs d'écran ignoreraient. */}
-        <div className="brand-lockup">
-          <span className="brand-mark" aria-hidden="true">
-            <LogoMark size={44} />
-          </span>
-          <span className="sr-only">Coach Ottman et Laura</span>
-        </div>
-        {/* Le texte reste sur une seule ligne : un retour à la ligne avant le
-            span glisse une espace, et le lecteur d'écran annonce
-            « Bienvenue , choisis ton profil ». */}
+    <main className="app-shell studio">
+      <header className="studio-bar">
+        <span className="coach-logo">
+          <LogoMark size={30} />
+          Coach<span className="sr-only"> Ottman et Laura</span>
+        </span>
+        <span className="studio-date">
+          <Calendar size={17} />
+          {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+        </span>
+        <FullScreenButton />
+      </header>
+      <section className="studio-picker">
         <h1>
-          Bienvenue<span className="sr-only">, choisis ton profil</span>
+          Qui s’entraîne ?<span className="sr-only"> Choisis ton profil</span>
         </h1>
-        <p className="intro">Choisis ton espace. Programmes et historique restent séparés sur cet appareil.</p>
+        <p aria-hidden="true">Choisis ton profil pour accéder à ton programme.</p>
         {profileLoad.status === 'loading' && (
-          <p className="profile-load" role="status" aria-live="polite">
+          <p className="sr-only" role="status" aria-live="polite">
             Chargement des séances…
           </p>
         )}
@@ -90,29 +91,38 @@ export function ProfileChooser({ onChoose }: ProfileChooserProps) {
             </button>
           </div>
         )}
-        <div className="profile-actions">
+        <div className="posters">
           {PROFILES.map((profile) => (
             <button
-              className={`profile-choice profile-choice-${profile.id}`}
+              className={`poster poster-${profile.id}`}
               type="button"
               key={profile.id}
-              onClick={() => onChoose(profile.id)}
+              onClick={(event) => onChoose(profile.id, event.currentTarget.getBoundingClientRect())}
             >
-              <span className={`avatar avatar-${profile.id}`} aria-hidden="true">
-                {profile.name[0]}
-              </span>
-              <span>
+              <img src={`${import.meta.env.BASE_URL}${profile.id}.webp`} alt="" draggable={false} />
+              <span className="poster-info">
                 <strong>{profile.name}</strong>
-                <small>{profile.description}</small>
-                <small className="profile-week">
-                  {profileLoad.status === 'ready' ? weekStatusLabel(profileLoad.counts[profile.id]) : '\u00A0'}
-                </small>
+                <span className="poster-plan">
+                  {profile.id === 'ottman' ? <Barbell size={23} strokeWidth={2.25} /> : <Bolt size={19} />}
+                  {profile.description}
+                </span>
               </span>
-              <ChevronRight size={20} aria-hidden="true" />
+              <span className="poster-week">
+                <Calendar size={16} />
+                <span>
+                  {profileLoad.status === 'ready' ? weekStatusLabel(profileLoad.counts[profile.id]) : '\u00A0'}
+                </span>
+                <span className="poster-arrow">
+                  <ArrowRight size={24} strokeWidth={2.2} />
+                </span>
+              </span>
             </button>
           ))}
         </div>
-        <p className="privacy-note">Données locales · aucun compte requis</p>
+        <p className="studio-privacy">
+          <Lock size={15} />
+          Tes données restent sur cet appareil.
+        </p>
       </section>
     </main>
   );

@@ -17,6 +17,10 @@
 .workout-content {
   gap: var(--sp-5);
   padding-top: var(--sp-2);
+  /* Compense la marge négative de `.barre-validation` : sans elle, les
+     derniers 80 px du contenu (le bloc « Réglages fins ») restaient
+     inaccessibles sous la barre collante. */
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
@@ -36,18 +40,31 @@
   min-height: 0;
 }
 
-.workout-heading-ligne {
+.workout-shell .topbar {
+  gap: var(--sp-4);
+}
+
+.workout-heading-ligne,
+.session-info {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--sp-4);
 }
 
+.session-info {
+  flex-wrap: wrap;
+  row-gap: var(--sp-1);
+}
+
 .workout-heading-ligne .eyebrow {
-  flex: 1;
+  flex: 1 0 auto;
+  max-width: 100%;
   margin: 0;
 }
 
-.workout-content .session-elapsed {
+.session-info .session-elapsed {
   padding: 0;
   border: 0;
   background: none;
@@ -55,7 +72,7 @@
   font-size: var(--fs-2);
 }
 
-.workout-content .session-elapsed svg {
+.session-info .session-elapsed svg {
   color: var(--text-3);
 }
 
@@ -355,7 +372,7 @@
 
 .tempo-anneau {
   position: relative;
-  width: min(62vw, 232px);
+  width: min(64vw, 240px);
   aspect-ratio: 1;
 }
 
@@ -502,7 +519,7 @@
 .workout-content .tempo-anneau-texte strong {
   color: var(--text-1);
   font-family: var(--font-chiffres);
-  font-size: clamp(2.75rem, 15vw, 3.75rem);
+  font-size: clamp(2.5rem, min(14vw, 7vh), 3.55rem);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -512,67 +529,95 @@
 .tempo-anneau-texte small {
   color: var(--text-2);
   font-size: var(--fs-2);
+  max-width: min(40vw, 9rem);
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
-/* [ Passer ]   Recommencer   [ Démarrer ] : deux ronds côte à côte. */
+.leg-sequence {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  color: var(--text-2);
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+.leg-sequence span {
+  padding: var(--sp-3) var(--sp-5);
+}
+.leg-sequence span:first-child {
+  margin-right: auto;
+}
+.leg-sequence [data-current="true"] {
+  color: var(--accent);
+  background: rgb(var(--accent-rgb) / 0.12);
+  border-radius: var(--r-full);
+}
+.tempo-anneau .tempo-ticks {
+  stroke: var(--text-3);
+  opacity: 0.65;
+  stroke-width: 2;
+}
+.tempo-anneau .orbit-head-dot {
+  fill: var(--text-1);
+  stroke-width: 1;
+}
+.tempo-anneau-texte .eyebrow {
+  color: var(--accent);
+  font-size: var(--fs-5);
+  font-weight: 700;
+}
+.exercise-timer:is([data-phase="prepare"], [data-phase="switch"]) .eyebrow {
+  color: var(--rest);
+}
 .workout-content .timer-actions {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 76px;
+  display: flex;
   align-items: center;
   gap: var(--sp-4);
   width: 100%;
-  max-width: 20rem;
+  max-width: 22rem;
+  justify-content: center;
 }
-
-.workout-content .timer-actions .tempo-rond {
-  display: inline-flex;
+.workout-content .timer-actions button {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-1);
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--text-1);
-  font-size: var(--fs-1);
-  font-weight: 500;
-}
-
-.workout-content .timer-actions .skip-tempo-btn {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.workout-content .timer-actions .tempo-rond-principal {
-  grid-column: 3;
-  grid-row: 1;
-  background: rgb(var(--accent-rgb) / 0.22);
-  color: var(--accent);
-}
-
-.workout-content .timer-actions .tempo-rond-principal.en-cours {
-  background: rgb(var(--rest-rgb) / 0.2);
-  color: var(--rest);
-}
-
-.workout-content .timer-actions .tempo-recommencer {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: center;
   gap: var(--sp-2);
-  padding-inline: var(--sp-2);
-  background: none;
+  min-height: 58px;
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
   color: var(--text-2);
   font-size: var(--fs-2);
+  font-weight: 580;
 }
-
-/* Temps écoulé : « Recommencer » seul et discret, la validation mène. */
-.workout-content .timer-actions.finished {
-  display: flex;
-  justify-content: center;
+.workout-content .timer-actions .tempo-rond-principal {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.workout-content .timer-actions .tempo-recommencer {
+  flex: 1.26;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes depart {
+    from {
+      opacity: 0.55;
+      scale: 1.14;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  html:not([data-perf="bas"]) .tempo-anneau-texte strong {
+    animation: depart 290ms var(--ease);
+  }
+  .leg-sequence [data-current="true"] {
+    animation: depart 260ms var(--ease);
+  }
 }
 
 /* --- Repos ---------------------------------------------------------------- */
@@ -703,14 +748,15 @@
   position: sticky;
   bottom: calc(-5rem - env(safe-area-inset-bottom, 0px));
   z-index: 12;
-  margin: 0 calc(-1 * var(--sp-8)) calc(-5rem - env(safe-area-inset-bottom, 0px));
-  padding: var(--sp-4) var(--sp-8) calc(var(--sp-4) + var(--safe-bottom));
+  margin: auto 0 calc(-5rem - env(safe-area-inset-bottom, 0px));
+  padding: var(--sp-4) 0 calc(var(--sp-4) + var(--safe-bottom));
   border-top: 1px solid var(--line);
   border-radius: 0;
   background: var(--surface-0);
 }
 
 .workout-content .barre-validation .primary-button.full.action-bar {
+  inset: auto;
   margin: 0;
   box-shadow: none;
 }
@@ -723,28 +769,21 @@
 
 /* --- « Série N validée · Annuler » ---------------------------------------- */
 .serie-validee {
-  position: fixed;
-  left: 50%;
-  top: calc(env(safe-area-inset-top, 0px) + var(--sp-14));
-  bottom: auto;
-  z-index: 30;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-8);
-  border-radius: var(--r-full);
-  background: var(--verre-epais-teinte);
-  box-shadow: var(--verre-ombre);
+  justify-content: space-between;
+  gap: var(--sp-2);
   color: var(--text-1);
   font-size: var(--fs-3);
-  white-space: nowrap;
-  transform: translateX(-50%);
   animation: pastille-entre var(--duree-matiere) var(--ressort);
 }
 
 .serie-validee button {
+  flex: none;
   min-height: 44px;
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-3);
   border-radius: var(--r-full);
   background: none;
   color: var(--accent);
@@ -754,7 +793,7 @@
 @keyframes pastille-entre {
   from {
     opacity: 0;
-    transform: translate(-50%, 8px);
+    transform: translateY(6px);
   }
 }
 
@@ -815,7 +854,7 @@
   }
 
   .tempo-anneau {
-    width: min(50vw, 176px);
+    width: min(58vw, 182px);
   }
 }
 
@@ -832,42 +871,4 @@
   .workout-content .prescription-card.validee {
     animation: none;
   }
-}
-
-/* Le tempo suit le langage des autres minuteurs : anneau centré, commandes
-   alignées, et l'accent réservé au démarrage. */
-.workout-content .tempo-anneau {
-  margin-inline: auto;
-}
-
-.workout-content .timer-actions {
-  display: flex;
-  justify-self: center;
-  flex-wrap: nowrap;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-4);
-}
-
-.workout-content .tempo-recommencer {
-  white-space: nowrap;
-}
-
-.workout-content .timer-actions .tempo-rond-principal {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.workout-content .timer-actions .tempo-rond-principal.en-cours {
-  background: var(--surface-2);
-  color: var(--text-1);
-  border-color: var(--line-strong);
-}
-
-.workout-content .timer-actions .tempo-recommencer {
-  background: none;
-  border: 0;
-  color: var(--text-3);
 }

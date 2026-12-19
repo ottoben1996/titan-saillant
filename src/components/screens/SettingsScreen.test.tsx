@@ -1,7 +1,7 @@
 /**
  * Section « Ma couleur » des réglages.
  *
- * On vérifie au clic : les cinq couleurs proposées, le message réservé au profil
+ * On vérifie au clic : les six couleurs proposées, le message réservé au profil
  * de Laura, et que choisir une couleur remonte bien jusqu'à l'application.
  */
 import 'fake-indexeddb/auto';
@@ -45,7 +45,7 @@ describe('choix de la couleur', () => {
     afficher('ottman', 'vert');
     const groupe = screen.getByRole('radiogroup', { name: /couleur de l'application/i });
 
-    expect(within(groupe).getAllByRole('radio')).toHaveLength(5);
+    expect(within(groupe).getAllByRole('radio')).toHaveLength(6);
     expect(within(groupe).getByRole('radio', { name: 'Lime' })).toHaveAttribute('aria-checked', 'true');
     expect(within(groupe).getByRole('radio', { name: 'Menthe' })).toHaveAttribute('aria-checked', 'false');
   });

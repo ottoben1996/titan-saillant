@@ -1,0 +1,725 @@
+/*
+   Titan Liquid Glass
+   -------------------
+   Direction: ENERGY 2, RHYTHM 2, MOTION 2.
+
+   The translucent material has one job: separate floating chrome from the
+   content below it. Cards stay matte so the workout data remains readable.
+   The desktop rail becomes a second reading axis, while the mobile bar keeps
+   the four primary destinations in thumb range.
+*/
+
+:root {
+  --nav-rail-width: 14rem;
+  --nav-rail-item-height: 52px;
+  --nav-rail-item-stride: calc(var(--nav-rail-item-height) + var(--sp-2));
+  --nav-rail-brand-height: 72px;
+  --content-gutter-desktop: var(--sp-13);
+}
+
+/* ---------------------------------------------------------------- identity */
+
+body {
+  background: var(--surface-0);
+}
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  color: var(--text-1);
+  font-size: var(--fs-4);
+  letter-spacing: normal;
+}
+
+.topbar-brand svg {
+  color: var(--accent);
+}
+
+.topbar-brand strong {
+  font-weight: 650;
+}
+
+.topbar-avatar {
+  border: 1px solid var(--line-strong);
+  background: rgb(255 255 255 / 0.06);
+}
+
+/* ------------------------------------------------------------- top material */
+
+.topbar::before {
+  background: var(--verre-teinte);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  opacity: 0.82;
+}
+
+html[data-replie="true"] .topbar::before {
+  opacity: 0.96;
+}
+
+/* The rest island and validation bar are raised matte surfaces. Only the two
+   navigation bars use live backdrop blur at the same time. */
+.rest-island.verre,
+.barre-validation.verre {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--carte-fond);
+  box-shadow: var(--carte-lisere);
+}
+
+/* ------------------------------------------------------------- shared shell */
+
+.app-shell:has(.bottom-nav) .content {
+  padding-top: var(--sp-12);
+}
+
+@media (max-width: 1080px) {
+  .app-shell:has(.bottom-nav) .content {
+    scroll-padding-bottom: calc(var(--nav-mobile-height, 68px) + var(--safe-bottom) + var(--sp-8));
+    padding-bottom: calc(var(--nav-mobile-height, 68px) + var(--safe-bottom) + var(--sp-8));
+  }
+}
+
+.app-shell:has(.bottom-nav) .topbar {
+  padding-top: var(--sp-8);
+  padding-bottom: var(--sp-5);
+}
+
+.content {
+  position: relative;
+}
+
+.large-title {
+  gap: var(--sp-2);
+}
+
+.large-title h1 {
+  color: var(--text-1);
+  font-weight: 650;
+  letter-spacing: normal;
+}
+
+.large-title p {
+  color: var(--text-3);
+}
+
+.section-title {
+  letter-spacing: normal;
+}
+
+/* ---------------------------------------------------------- surface rhythm */
+
+.hero-card,
+.metric-strip,
+.comparison-card,
+.progression-card,
+.manual-load-card,
+.settings-list,
+.history-row,
+.coach-note,
+.streak-card,
+.followup-cta,
+.backup-card,
+.empty-state,
+.prescription-card,
+.rest-card {
+  border: 1px solid var(--line);
+  box-shadow: var(--carte-lisere);
+}
+
+.hero-card {
+  min-height: 22rem;
+  border-radius: var(--r-2xl);
+  box-shadow:
+    var(--carte-lisere),
+    0 var(--sp-12) var(--sp-14) rgb(0 0 0 / 0.2);
+}
+
+.hero-card::after {
+  background: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.home-section,
+.home-metrics,
+.streak-card,
+.coach-note {
+  margin-top: var(--sp-4);
+}
+
+.session-pick-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-4);
+}
+
+.session-pick-head p {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-3);
+  text-align: right;
+}
+
+.session-choice {
+  min-height: 64px;
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 0.025);
+}
+
+.session-choice:hover,
+.session-choice:focus-visible {
+  border-color: var(--line-strong);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.session-choice-state.today {
+  color: var(--accent);
+}
+
+.home-metrics {
+  gap: var(--sp-4);
+}
+
+.home-metric {
+  min-height: 104px;
+  padding: var(--sp-7) var(--sp-8);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+}
+
+.home-metric strong,
+.metric-cell strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.home-metric-delta {
+  color: var(--text-3);
+}
+
+.home-metric-delta.up,
+.trend-chip.up {
+  color: var(--accent);
+}
+
+/* -------------------------------------------------------------- profile */
+
+.profile-screen {
+  min-height: 100dvh;
+  background: var(--surface-0);
+}
+
+.profile-card {
+  max-width: 34rem;
+  padding: var(--sp-14) 0;
+}
+
+.profile-card h1 {
+  margin-top: var(--sp-8);
+  font-size: var(--fs-12);
+  letter-spacing: normal;
+}
+
+.profile-card .intro {
+  max-width: 30rem;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+}
+
+.brand-mark {
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: var(--r-xl);
+  background: rgb(255 255 255 / 0.06);
+  color: var(--accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.profile-actions {
+  gap: var(--sp-4);
+  margin-top: var(--sp-12);
+}
+
+.profile-choice {
+  min-height: 76px;
+  padding: var(--sp-7) var(--sp-8);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: rgb(255 255 255 / 0.045);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.profile-choice:hover,
+.profile-choice:focus-visible {
+  border-color: rgb(var(--accent-rgb) / 0.45);
+  background: rgb(var(--accent-rgb) / 0.09);
+  transform: translateY(calc(-1 * var(--sp-1)));
+}
+
+.profile-choice .avatar {
+  flex: none;
+}
+
+.profile-week {
+  color: var(--text-3);
+}
+
+.privacy-note {
+  margin-top: var(--sp-8);
+  color: var(--text-3);
+  font-size: var(--fs-2);
+}
+
+/* ------------------------------------------------------------ progress */
+
+.metric-strip {
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface-1);
+}
+
+.metric-cell {
+  min-height: 118px;
+  padding: var(--sp-8);
+}
+
+.metric-cell + .metric-cell {
+  border-left-color: var(--line);
+}
+
+.metric-cell.accent {
+  background: rgb(var(--accent-rgb) / 0.08);
+}
+
+.comparison-card,
+.progression-card {
+  border-radius: var(--r-xl);
+  background: var(--surface-1);
+}
+
+.card-heading {
+  gap: var(--sp-8);
+}
+
+.trend-chart-wrap,
+.chart-card {
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: rgb(255 255 255 / 0.025);
+}
+
+/* ------------------------------------------------------------- settings */
+
+.settings-section {
+  margin-top: var(--sp-12);
+}
+
+.settings-title {
+  margin: 0 0 var(--sp-4);
+  color: var(--text-3);
+  font-size: var(--fs-3);
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.settings-list {
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface-1);
+}
+
+.settings-list > * + * {
+  border-top-color: var(--line);
+}
+
+.profil-tete {
+  padding: var(--sp-8);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: rgb(255 255 255 / 0.035);
+}
+
+.backup-card {
+  border-radius: var(--r-xl);
+  background: rgb(var(--accent-rgb) / 0.08);
+}
+
+/* ------------------------------------------------------------ programme */
+
+.loads-content,
+.progression-content,
+.settings-content,
+.history-content {
+  gap: var(--sp-8);
+}
+
+.manual-load-card {
+  border-radius: var(--r-xl);
+  background: var(--surface-1);
+}
+
+.manual-load-card-head {
+  gap: var(--sp-8);
+}
+
+.manual-load-grid {
+  gap: var(--sp-3);
+}
+
+.manual-load-grid input,
+.week-copy-controls select {
+  border: 1px solid var(--line-strong);
+  background: rgb(255 255 255 / 0.045);
+}
+
+.manual-load-grid input:focus-visible,
+.week-copy-controls select:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+/* ------------------------------------------------------------- workout */
+
+.workout-shell .topbar-brand {
+  display: none;
+}
+
+.workout-content {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.workout-heading h1 {
+  max-width: 28rem;
+  font-weight: 650;
+  letter-spacing: normal;
+}
+
+.prescription-card,
+.rest-card {
+  border-radius: var(--r-2xl);
+  background: var(--surface-1);
+}
+
+.prescription-card.compact,
+.rest-card {
+  border-color: rgb(var(--accent-rgb) / 0.2);
+  box-shadow:
+    var(--carte-lisere),
+    0 var(--sp-8) var(--sp-12) rgb(0 0 0 / 0.18);
+}
+
+.sheet-content {
+  border-top: 1px solid var(--line);
+  background: var(--verre-epais-teinte);
+  -webkit-backdrop-filter: var(--verre-flou);
+  backdrop-filter: var(--verre-flou);
+  box-shadow: var(--verre-ombre);
+}
+
+.workout-content .primary-button.full.action-bar {
+  border: 1px solid rgb(var(--accent-rgb) / 0.58);
+  border-radius: var(--r-xl);
+  box-shadow:
+    0 calc(-1 * var(--sp-8)) var(--sp-12) rgb(0 0 0 / 0.28),
+    var(--verre-ombre);
+}
+
+/* ----------------------------------------------------------- desktop rail */
+
+@media (min-width: 1081px) {
+  .app-shell:has(.bottom-nav) {
+    padding-left: calc(var(--nav-rail-width) + var(--content-gutter-desktop));
+    padding-right: var(--content-gutter-desktop);
+  }
+
+  .app-shell:has(.bottom-nav) .content,
+  .app-shell:has(.bottom-nav) .topbar {
+    width: min(100%, var(--measure-wide));
+    margin-inline: auto;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    z-index: 10;
+    inset: var(--sp-8) auto var(--sp-8) var(--sp-8);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2);
+    width: var(--nav-rail-width);
+    padding: var(--sp-6);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-2xl);
+    background: var(--verre-teinte);
+    box-shadow: var(--verre-ombre);
+  }
+
+  .nav-brand {
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    height: var(--nav-rail-brand-height);
+    padding-inline: var(--sp-3);
+  }
+
+  .nav-brand-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--sp-12);
+    height: var(--sp-12);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: var(--r-lg);
+    color: var(--accent);
+  }
+
+  .nav-brand-copy {
+    display: grid;
+    gap: var(--sp-1);
+    min-width: 0;
+  }
+
+  .nav-brand-copy strong {
+    color: var(--text-1);
+    font-size: var(--fs-5);
+    font-weight: 650;
+  }
+
+  .nav-brand-copy small {
+    color: var(--text-3);
+    font-size: var(--fs-2);
+  }
+
+  .bottom-nav button {
+    z-index: 1;
+    flex-direction: row;
+    justify-content: flex-start;
+    height: var(--nav-rail-item-height);
+    min-height: var(--nav-rail-item-height);
+    padding: var(--sp-4) var(--sp-5);
+    border-radius: var(--r-md);
+    gap: var(--sp-4);
+    text-align: left;
+  }
+
+  .bottom-nav button:hover,
+  .bottom-nav button:focus-visible {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .bottom-nav button.active {
+    color: var(--text-1);
+    background: transparent;
+  }
+
+  .bottom-nav-icone {
+    flex: none;
+  }
+
+  .bottom-nav-libelle {
+    font-size: var(--fs-4);
+  }
+
+  .bottom-nav-pill {
+    top: calc(var(--nav-rail-brand-height) + var(--sp-6) + var(--sp-2));
+    right: var(--sp-6);
+    bottom: auto;
+    left: var(--sp-6);
+    width: auto;
+    height: var(--nav-rail-item-height);
+    transform: translateY(0);
+    border-radius: var(--r-md);
+    background: rgb(var(--accent-rgb) / 0.14);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  }
+
+  .bottom-nav-pill[data-active-index="1"] {
+    transform: translateY(var(--nav-rail-item-stride));
+  }
+
+  .bottom-nav-pill[data-active-index="2"] {
+    transform: translateY(calc(var(--nav-rail-item-stride) + var(--nav-rail-item-stride)));
+  }
+
+  .bottom-nav-pill[data-active-index="3"] {
+    transform: translateY(
+      calc(var(--nav-rail-item-stride) + var(--nav-rail-item-stride) + var(--nav-rail-item-stride))
+    );
+  }
+
+  .topbar-brand {
+    min-height: 52px;
+  }
+
+  .app-shell:has(.bottom-nav) .topbar {
+    min-height: 72px;
+  }
+
+  .app-shell:has(.bottom-nav) .content {
+    padding-top: var(--sp-10);
+  }
+
+  .home-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 0.65fr);
+    grid-template-areas:
+      "heading heading"
+      "hero metrics"
+      "hero streak"
+      "agenda agenda";
+    align-items: start;
+    gap: var(--sp-10);
+  }
+
+  .home-content > .large-title {
+    grid-area: heading;
+  }
+
+  .home-content > .hero-card,
+  .home-content > .skeleton-card {
+    grid-area: hero;
+  }
+
+  .home-content > .home-section {
+    grid-area: agenda;
+  }
+
+  .home-content > .home-metrics {
+    grid-area: metrics;
+    align-self: end;
+  }
+
+  .home-content > .streak-card {
+    grid-area: streak;
+  }
+
+  .hero-card {
+    min-height: 26rem;
+  }
+
+  .progression-content,
+  .loads-content,
+  .settings-content,
+  .history-content {
+    max-width: 62rem;
+  }
+
+  .workout-content {
+    padding-top: var(--sp-4);
+  }
+}
+
+/* --------------------------------------------------------- tablet/mobile */
+
+@media (max-width: 1080px) {
+  .nav-brand {
+    display: none;
+  }
+
+  .bottom-nav-pill {
+    transform: translateX(var(--nav-offset-mobile));
+  }
+}
+
+@media (max-width: 700px) {
+  body {
+    background: var(--surface-0);
+  }
+
+  .topbar-brand strong {
+    display: none;
+  }
+
+  .home-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app-shell:has(.bottom-nav) .content {
+    padding-top: var(--sp-8);
+  }
+
+  .hero-card {
+    min-height: 19rem;
+    padding: var(--sp-8);
+    border-radius: var(--r-xl);
+  }
+
+  .session-pick-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+
+  .session-pick-head p {
+    text-align: left;
+  }
+
+  .metric-cell {
+    min-height: 96px;
+    padding: var(--sp-7);
+  }
+
+  .profil-tete {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .profil-tete .secondary-button {
+    width: 100%;
+  }
+
+  .manual-load-card-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .manual-load-card-head .text-button,
+  .manual-load-card-head .secondary-button {
+    align-self: stretch;
+  }
+
+  .workout-content {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-choice:hover,
+  .profile-choice:focus-visible {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .topbar::before,
+  .bottom-nav.verre,
+  .sheet-content {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-1);
+    box-shadow: var(--carte-lisere);
+  }
+}
+
+html[data-perf="bas"] .topbar::before,
+html[data-perf="bas"] .bottom-nav.verre,
+html[data-perf="bas"] .sheet-content {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--surface-1);
+  box-shadow: var(--carte-lisere);
+}

@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { vibrateCourt } from '../../workout/alerts';
 import { Calendar, ChartLine, Person, Rings } from '../ui/Icons';
 
 export type Screen =
@@ -50,7 +52,16 @@ export function BottomNav({ currentScreen, onNavigate, badges }: BottomNavProps)
 
   return (
     <nav className="bottom-nav verre" aria-label="Navigation principale">
-      <span className="bottom-nav-pill" aria-hidden="true" style={{ transform: `translateX(${activeIndex * 100}%)` }} />
+      <span
+        className="bottom-nav-pill"
+        aria-hidden="true"
+        data-active-index={activeIndex}
+        style={
+          {
+            '--nav-offset-mobile': `${activeIndex * 100}%`,
+          } as CSSProperties
+        }
+      />
       {navItems.map(({ screen, label, Icon }) => {
         const active = activeScreen === screen;
         const badge = badges?.[screen] === true;
@@ -60,7 +71,12 @@ export function BottomNav({ currentScreen, onNavigate, badges }: BottomNavProps)
             type="button"
             aria-current={active ? 'page' : undefined}
             className={active ? 'active' : ''}
-            onClick={() => onNavigate(screen)}
+            onClick={() => {
+              // Retour haptique seulement au vrai changement d'onglet : taper
+              // l'onglet déjà actif ne doit rien faire sentir.
+              if (!active) vibrateCourt();
+              onNavigate(screen);
+            }}
           >
             <span className="bottom-nav-icone" aria-hidden="true">
               <Icon size={24} />

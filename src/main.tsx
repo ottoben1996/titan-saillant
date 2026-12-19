@@ -14,6 +14,7 @@ import './styles/ui.css';
 import './styles/followup.css';
 // En dernier : la couche matière et mouvement décide à spécificité égale.
 import './styles/matiere.css';
+import './styles/coach.css';
 
 registerSW({
   immediate: true,

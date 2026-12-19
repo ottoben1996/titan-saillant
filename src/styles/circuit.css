@@ -1,0 +1,294 @@
+/* Même repère visuel pendant le repos et l'effort. */
+[data-circuit] {
+  --signal: var(--accent);
+  --signal-ink: var(--accent-ink);
+  --halo: color-mix(in srgb, var(--signal) 15%, transparent);
+}
+[data-circuit="rest"] {
+  --signal: #67edd1;
+  --signal-ink: #092522;
+}
+[data-circuit] .exercise-timer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: radial-gradient(ellipse at 50% 35%, var(--halo), transparent 68%), var(--surface-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 23%, var(--surface-1));
+}
+[data-circuit] .exercise-timer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(115deg, transparent 0 12px, var(--halo) 12px 14px);
+  mask-image: linear-gradient(110deg, #0008, transparent 31% 70%, #0007);
+}
+.circuit-round {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--sp-6);
+  padding: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+}
+.circuit-round b {
+  color: var(--text-1);
+  font-size: var(--fs-4);
+}
+.circuit-bars,
+.circuit-bars span {
+  display: flex;
+  gap: var(--sp-3);
+  flex: 1;
+}
+.circuit-bars {
+  max-width: 13rem;
+  transform: skewX(-20deg);
+}
+.circuit-bars span {
+  gap: var(--sp-1);
+}
+.circuit-bars i {
+  height: 7px;
+  flex: 1;
+  border-radius: var(--r-xs);
+  background: #ffffff28;
+}
+.circuit-bars [data-state="done"] {
+  background: var(--text-2);
+}
+.circuit-bars [data-state="active"] {
+  background: var(--signal);
+}
+[data-circuit] .tempo-anneau {
+  container-type: inline-size;
+}
+[data-circuit] .tempo-anneau svg {
+  overflow: visible;
+}
+[data-circuit] .tempo-anneau .tempo-anneau-trace {
+  stroke: var(--signal);
+  stroke-width: 4;
+}
+[data-circuit] .tempo-anneau-fond {
+  stroke: var(--halo);
+  stroke-width: 4;
+}
+[data-circuit] .tempo-anneau .orbit-head-dot {
+  fill: white;
+  stroke: var(--signal);
+  stroke-width: 1.5;
+}
+[data-circuit] .tempo-anneau .tempo-ticks {
+  stroke: var(--signal);
+  stroke-width: 2.6;
+  opacity: 0.6;
+}
+[data-circuit] .tempo-anneau-texte .eyebrow {
+  color: var(--signal);
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: clamp(var(--fs-2), 5.2cqi, var(--fs-6));
+}
+[data-circuit] .tempo-anneau-texte {
+  gap: var(--sp-4);
+}
+[data-circuit] .tempo-anneau-texte strong {
+  font: 24cqi / 1.12 var(--font-display);
+  letter-spacing: 0.01em;
+}
+[data-circuit] .tempo-anneau-texte small {
+  color: var(--text-1);
+  font-size: clamp(var(--fs-2), 5cqi, var(--fs-5));
+}
+[data-circuit] .rest-actions button {
+  justify-content: center;
+  min-height: 58px;
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-3);
+  font-weight: 650;
+}
+[data-circuit] .rest-actions button:last-child {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+.circuit-cue {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: var(--sp-4) var(--sp-3);
+  font-size: var(--fs-6);
+  line-height: 1.4;
+}
+.circuit-auto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-5);
+  color: var(--text-2);
+  font-size: var(--fs-3);
+  font-weight: 580;
+  padding: var(--sp-5) 0;
+  border-top: 1px solid var(--line);
+}
+.circuit-auto span {
+  display: flex;
+  gap: var(--sp-1);
+  transform: skewX(-20deg);
+}
+.circuit-auto i {
+  width: 4px;
+  height: 12px;
+  background: var(--signal);
+}
+[data-circuit] > .circuit-round + .prescription-card.compact {
+  background: radial-gradient(ellipse at 30% 0, var(--halo), transparent 80%), var(--surface-1);
+  align-items: center;
+  gap: var(--sp-4);
+  padding-block: clamp(var(--sp-6), 4dvh, var(--sp-14));
+}
+[data-circuit] > .circuit-round + .prescription-card > .eyebrow:not(:has(.report-chip)) {
+  display: none;
+}
+[data-circuit] > .circuit-round + .prescription-card .prescription-main strong {
+  font: clamp(3rem, 9dvh, 5.5rem) / 1.1 var(--font-display);
+  letter-spacing: 0;
+}
+[data-circuit] > .circuit-round + .prescription-card p {
+  color: var(--text-2);
+}
+@media (min-height: 740px) and (max-width: 740px) {
+  [data-circuit] .tempo-anneau {
+    width: min(81vw, 100dvh - 455px - env(safe-area-inset-top) - var(--safe-bottom), 350px);
+  }
+}
+.circuit-cue svg {
+  color: var(--signal);
+  flex: none;
+}
+.circuit-cue span {
+  display: block;
+  font-size: var(--fs-3);
+  color: var(--text-2);
+}
+[data-circuit="rest"] .circuit-cue span {
+  color: var(--signal);
+  font-weight: 600;
+}
+@media (max-height: 620px) {
+  [data-circuit] .rest-actions {
+    grid-template-columns: 1fr;
+    gap: var(--sp-3);
+  }
+  [data-circuit] .rest-presets {
+    grid-column: 1 / -1;
+  }
+  [data-circuit] .tempo-anneau-texte {
+    gap: var(--sp-2);
+  }
+  .circuit-cue {
+    padding-block: 0;
+    font-size: var(--fs-4);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .circuit-round,
+  [data-circuit] .rest-presets {
+    grid-column: 2;
+  }
+  [data-circuit] .rest-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  [data-circuit] .tempo-anneau {
+    grid-row: 1 / 4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-perf="bas"]) [data-circuit] {
+    & .circuit-auto i {
+      animation: circuit-beat 1.8s ease-in-out infinite;
+    }
+    & .circuit-auto i:nth-child(2) {
+      animation-delay: 150ms;
+    }
+    & .circuit-auto i:last-child {
+      animation-delay: 300ms;
+    }
+    & .tempo-anneau svg {
+      animation: circuit-lock 560ms var(--lift) both;
+    }
+    & .tempo-anneau-texte strong {
+      animation: circuit-digit 320ms var(--lift) both;
+    }
+    & .circuit-bars [data-state="active"] {
+      transform-origin: left;
+      animation: circuit-fill 480ms var(--lift) both;
+    }
+    & .circuit-cue {
+      animation: circuit-in 420ms 70ms var(--lift) both;
+    }
+    & .exercise-timer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(110deg, transparent 30%, var(--halo) 50%, transparent 70%);
+      animation: circuit-sweep 760ms ease-out both;
+    }
+  }
+}
+@keyframes circuit-beat {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes circuit-lock {
+  from {
+    opacity: 0.45;
+    transform: rotate(-129deg) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-90deg) scale(1);
+  }
+}
+@keyframes circuit-digit {
+  from {
+    opacity: 0.45;
+    transform: translateY(8%) scale(1.09);
+  }
+}
+@keyframes circuit-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes circuit-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes circuit-sweep {
+  from {
+    transform: translateX(-85%);
+  }
+  to {
+    transform: translateX(85%);
+  }
+}

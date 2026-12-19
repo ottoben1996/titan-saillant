@@ -1,6 +1,6 @@
 import type { ProfileId } from './types';
 
-export type AccentId = 'vert' | 'rose' | 'bleu' | 'ambre' | 'turquoise';
+export type AccentId = 'vert' | 'rose' | 'bleu' | 'ambre' | 'turquoise' | 'corail';
 
 export interface Accent {
   id: AccentId;
@@ -18,10 +18,7 @@ export interface Accent {
 /**
  * Les couleurs proposées dans les réglages, inspirées des anneaux d'activité.
  *
- * Chaque paire couleur / encre est mesurée : le contraste dépasse 9:1, au-dessus
- * du seuil AAA de 7:1, et la couleur ressort à plus de 10:1 sur le fond sombre
- * de l'application. Choisir une couleur ne peut donc jamais rendre un texte
- * illisible.
+ * Les contrastes texte et bouton sont vérifiés sur chaque palette.
  */
 export const accents: readonly Accent[] = Object.freeze([
   { id: 'vert', label: 'Lime', accent: '#A8F04A', ink: '#0E1A05', accent2: '#86C23A', accent3: '#26361A' },
@@ -29,11 +26,12 @@ export const accents: readonly Accent[] = Object.freeze([
   { id: 'bleu', label: 'Azur', accent: '#6CC4FF', ink: '#04192B', accent2: '#579DCC', accent3: '#1A2E40' },
   { id: 'ambre', label: 'Ambre', accent: '#FFB547', ink: '#261603', accent2: '#CC9139', accent3: '#3A2C16' },
   { id: 'turquoise', label: 'Menthe', accent: '#5CE6D2', ink: '#03221E', accent2: '#4AB8A8', accent3: '#163632' },
+  { id: 'corail', label: 'Corail', accent: '#FF795B', ink: '#160805', accent2: '#E65A3C', accent3: '#40201C' },
 ]);
 
-/** Couleur de départ, tant que personne n'a choisi : le vert d'Ottman, le rose de Laura. */
+/** Couleur de départ, tant que personne n'a choisi : le corail d’Ottman, le lilas de Laura. */
 export const accentParDefaut: Readonly<Record<ProfileId, AccentId>> = Object.freeze({
-  ottman: 'vert',
+  ottman: 'corail',
   laura: 'rose',
 });
 

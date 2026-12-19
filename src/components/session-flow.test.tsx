@@ -33,7 +33,7 @@ import { getActiveSession, listSessions, saveSession } from '../storage/sessionR
 // pour ce fichier uniquement, sans toucher aux autres suites.
 vi.setConfig({ testTimeout: 20_000 });
 
-import { completeSet, createRunner, getNextStep, getWorkoutExercises } from '../workout/runner';
+import { completeSet, createRunner, getNextStep, getWorkoutExercises, jumpToExercise } from '../workout/runner';
 
 /* ------------------------------------------------------------------ outils -- */
 
@@ -197,6 +197,174 @@ afterEach(async () => {
 /* ------------------------------------------------------------------- tests -- */
 
 describe('Parcours complet d’une séance (intégration, interface pilotée)', () => {
+  it.each([
+    ['ottman', 35, 25],
+    ['laura', 40, 20],
+  ] as const)('enchaîne les trois tours abdos de %s dès la fin des 30 s de repos', async (profile, effort, repos) => {
+    const day = getProgram(profile).days[1];
+    let session = jumpToExercise(createRunner(day, profile), day, 'air-squat-pdf');
+    for (let i = 0; i < 5; i++) {
+      const step = getNextStep(session, day);
+      session = completeSet(session, day, {
+        exerciseId: getWorkoutExercises(day, session)[step.exerciseIndex!].id,
+        setIndex: step.setIndex!,
+      });
+    }
+    await saveSession(session);
+    localStorage.setItem('coach-active-profile', profile);
+    render(<App />);
+    await flush();
+    await validateSet();
+    expect(screen.getByText('00:30')).toBeInTheDocument();
+    await advance(29000);
+    expect(screen.getByRole('button', { name: /Passer le repos/ })).toBeVisible();
+    await advance(600);
+    for (let i = 0; i < 6; i++) {
+      expect(screen.getByRole('heading', { name: i % 2 ? 'Sit up' : 'Gainage planche' })).toBeVisible();
+      expect(screen.getByText(`00:${effort}`)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+      await advance(effort * 1000);
+      expect(screen.getByText(`00:${repos}`)).toBeInTheDocument();
+      await advance(repos * 1000);
+    }
+    expect(screen.getByRole('heading', { name: 'Pompes' })).toBeVisible();
+    await advance(45000);
+    expect((await getActiveSession(profile))?.loggedSets.slice(6).map((s) => s.actualDurationSeconds)).toEqual(
+      Array(6).fill(effort),
+    );
+  });
+
+  it('respecte la pause et la modification du repos avant le swing, même après rechargement', async () => {
+    const day = getProgram('ottman').days[1];
+    await saveSession(jumpToExercise(createRunner(day, 'ottman'), day, 'pompes-pdf'));
+    localStorage.setItem('coach-active-profile', 'ottman');
+    render(<App />);
+    await flush();
+    await validateSet();
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    fireEvent.click(screen.getByRole('button', { name: /Retirer 15 secondes/ }));
+    await advance(40000);
+    expect(screen.getByText('00:15')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Reprendre' }));
+    await flush();
+    expect((await getActiveSession('ottman'))?.activeTimer).toMatchObject({
+      kind: 'rest',
+      remainingSeconds: 15,
+      paused: false,
+    });
+    cleanup();
+    await advance(19000);
+    render(<App />);
+    await flush();
+    expect(screen.getByText('00:35')).toBeVisible();
+    await advance(35000);
+    expect(screen.getByText('00:25')).toBeVisible();
+    await skipRest();
+    expect(screen.getByRole('heading', { name: 'Pompes' })).toBeVisible();
+    await advance(400);
+    await validateSet();
+    await skipRest();
+    await advance(1000);
+    expect(screen.getByText('00:34')).toBeVisible();
+  });
+
+  it('enchaîne les deux inclinaisons après cinq secondes et ne valide rien pendant une pause', async () => {
+    const day = getProgram('laura').days[3];
+    const session = jumpToExercise(createRunner(day, 'laura'), day, 'marche-inclinee-legere');
+    await saveSession(session);
+    localStorage.setItem('coach-active-profile', 'laura');
+    render(<App />);
+    await flush();
+    fireEvent.change(screen.getByLabelText('Durée (secondes)'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Démarrer' }));
+    await advance(12000);
+    expect(screen.getByText('00:05')).toBeInTheDocument();
+    await advance(2000);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    await advance(9000);
+    expect(screen.getByText('00:03')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reprendre' }));
+    await advance(3000);
+    expect(screen.getByText('10:00')).toBeInTheDocument();
+    await advance(1000);
+    expect(screen.getByText('09:59')).toBeInTheDocument();
+    const active = await getActiveSession('laura');
+    expect(active?.loggedSets).toHaveLength(1);
+    expect(active?.loggedSets[0].actualDurationSeconds).toBe(12);
+  });
+
+  it('enchaîne les deux jambes des trois séries de Bosu puis le vélo, sans compter les transitions', async () => {
+    await openAsOttman();
+    await startDayFromHome('Full body — Spé upper');
+    await validateSet();
+    await advance(4600);
+    for (let set = 1; set <= 3; set++) {
+      expect(screen.getByText('Jambe gauche')).toBeInTheDocument();
+      expect(screen.getByText('00:20')).toBeInTheDocument();
+      await advance(20000);
+      expect(screen.getByText('Change de jambe')).toBeInTheDocument();
+      expect(screen.getByText('00:05')).toBeInTheDocument();
+      expect((await getActiveSession('ottman'))?.loggedSets).toHaveLength(set);
+      await advance(5000);
+      expect(screen.getByText('Jambe droite')).toBeInTheDocument();
+      expect(screen.getByText('00:20')).toBeInTheDocument();
+      await advance(20000);
+      expect(screen.getByText('Prépare-toi')).toBeInTheDocument();
+      await advance(5000);
+    }
+    expect(screen.getByRole('heading', { name: 'Vélo' })).toBeInTheDocument();
+    expect(screen.getByText('03:00')).toBeInTheDocument();
+    await advance(1000);
+    expect(screen.getByText('02:59')).toBeInTheDocument();
+    const active = await getActiveSession('ottman');
+    expect(
+      active?.loggedSets.filter((set) => set.exerciseId === 'bosu').map((set) => set.actualDurationSeconds),
+    ).toEqual([40, 40, 40]);
+    await validateSet();
+    expect(screen.getByText('00:30')).toBeInTheDocument();
+  });
+
+  it('valide une seule fois la jambe droite terminée pendant la fermeture', async () => {
+    await openAsOttman();
+    await startDayFromHome('Full body — Spé upper');
+    await validateSet();
+    await advance(4600);
+    await advance(20000);
+    await advance(5000);
+    await advance(7000);
+    cleanup();
+    await advance(15000);
+    render(<App />);
+    await flush();
+    await advance(500);
+    expect(screen.getByText('Prépare-toi')).toBeInTheDocument();
+    const active = await getActiveSession('ottman');
+    expect(active?.loggedSets).toHaveLength(2);
+    expect(active?.loggedSets[1].actualDurationSeconds).toBe(40);
+  });
+
+  it('conserve le côté et le temps restant après une pause et un rechargement', async () => {
+    await openAsOttman();
+    await startDayFromHome('Full body — Spé upper');
+    await validateSet();
+    fireEvent.click(screen.getByRole('button', { name: 'Démarrer maintenant' }));
+    await advance(20000);
+    await advance(5000);
+    await advance(7000);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    await flush();
+    cleanup();
+    await advance(8000);
+    render(<App />);
+    await flush();
+    expect(screen.getByText('Jambe droite')).toBeInTheDocument();
+    expect(screen.getByText('00:13')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reprendre' }));
+    await advance(13000);
+    expect(screen.getByText('Prépare-toi')).toBeInTheDocument();
+    expect((await getActiveSession('ottman'))?.loggedSets).toHaveLength(2);
+  });
+
   it('[1] parcours nominal : profil → accueil → énergie → échauffement → travail + charge → repos → fin de séance', async () => {
     await openAsOttman();
     expect(screen.getByRole('heading', { level: 1, name: 'Aujourd’hui' })).toBeInTheDocument();
@@ -216,7 +384,8 @@ describe('Parcours complet d’une séance (intégration, interface pilotée)', 
     expect(screen.getByRole('heading', { level: 1, name: 'Équilibre sur bosu' })).toBeInTheDocument();
     expect(screen.getByText(exerciceSur(2))).toBeInTheDocument();
     expect(screen.getByText('Échauffement · série 1')).toBeInTheDocument();
-    expect(screen.getByText('Tempo')).toBeInTheDocument();
+    expect(screen.getByText('Prépare-toi')).toBeInTheDocument();
+    expect(screen.getByText('00:05')).toBeInTheDocument();
 
     await validateSet();
     // --- Numéro de série qui progresse réellement à l'écran.

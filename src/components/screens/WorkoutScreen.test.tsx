@@ -201,7 +201,7 @@ describe('WorkoutScreen input ergonomics', () => {
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Appliquer à cette séance' }));
-    const baseDuration = timedExercise.sets[0]!.durationSeconds!;
+    const baseDuration = timedExercise.sets[0]?.durationSeconds ?? 0;
     const suggestedDuration = baseDuration + Math.max(15, Math.round(baseDuration * 0.1));
     expect(
       screen.getByText(

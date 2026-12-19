@@ -1,12 +1,12 @@
-import { useMemo } from 'react';
+import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { WeeklyMeasurement } from '../../domain/measurements';
-import { exerciseMedia } from '../../domain/media';
 import { PROGRAM_WEEKS } from '../../domain/programs';
 import type { ProfileId, WorkoutDay, WorkoutPlan, WorkoutSession } from '../../domain/types';
 import type { SerieAssiduite } from '../../workout/assiduite';
 import { getWorkoutExercises } from '../../workout/runner';
 import { type WeekSlotState, weeklyComparison, weekSlots, workoutDayLabel } from '../../workout/summary';
-import { Play, Repeat, Trash } from '../ui/Icons';
+import { WorkoutPreview } from '../modals/WorkoutPreview';
+import { Barbell, Clock, List, Play, Repeat, Trash } from '../ui/Icons';
 import { NombreAnime } from '../ui/NombreAnime';
 
 export const profileLabels: Record<ProfileId, string> = { ottman: 'Ottman', laura: 'Laura' };
@@ -88,13 +88,17 @@ export function estimatedMinutes(day: WorkoutDay) {
   const secondes = getWorkoutExercises(day).reduce(
     (total, exercise) =>
       total +
-      exercise.sets.reduce((somme, set) => somme + Math.max(set.durationSeconds ?? 0, FORFAIT_ETAPE_SECONDES), 0),
+      exercise.sets.reduce(
+        (somme, set) => somme + Math.max((set.durationSeconds ?? 0) * (set.perLeg ? 2 : 1), FORFAIT_ETAPE_SECONDES),
+        0,
+      ),
     0,
   );
   return Math.max(1, Math.round(secondes / 60) + MARGE_HORS_SEANCE_MINUTES);
 }
 
 interface HomeScreenProps {
+  posterOrigin?: RefObject<DOMRect | null>;
   profile: ProfileId;
   program: WorkoutPlan;
   history: WorkoutSession[];
@@ -137,6 +141,8 @@ function WeekBars({ done, total }: { done: number; total: number }) {
 }
 
 export function HomeScreen({
+  posterOrigin,
+  profile,
   program,
   history,
   measurements = [],
@@ -169,14 +175,30 @@ export function HomeScreen({
   );
   const dateLabel = view.now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const week = <WeekBars done={view.weekSessions} total={WEEKLY_TARGET} />;
-  // Les identifiants du programme ne portent pas tous une illustration : on prend
-  // la première du jour, sinon la première du catalogue. Sans ce repli, la carte
-  // héros restait vide sur les séances de force.
-  const photoHeros =
-    nextAction.kind === 'workout'
-      ? (nextAction.day.exercises.map((item) => exerciseMedia[item.id]?.peak).find(Boolean) ??
-        Object.values(exerciseMedia)[0]?.peak)
-      : undefined;
+  const [preview, setPreview] = useState<WorkoutDay | null>(null);
+  const hero = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (chargement || !posterOrigin?.current || !hero.current) return;
+    const from = posterOrigin.current;
+    posterOrigin.current = null;
+    if (
+      !hero.current.animate ||
+      document.documentElement.dataset.perf === 'bas' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const to = hero.current.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    const x = from.left + from.width / 2 - to.left - to.width / 2;
+    const y = from.top + from.height / 2 - to.top - to.height / 2;
+    hero.current.animate(
+      [
+        { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+        { transform: 'none' },
+      ],
+      { duration: 460, easing: 'cubic-bezier(.16,.88,.27,1)' },
+    );
+  }, [chargement, posterOrigin]);
   const seriesFaites = activeSession?.loggedSets.length ?? 0;
   const pluriel = seriesFaites > 1 ? 's' : '';
 
@@ -219,13 +241,8 @@ export function HomeScreen({
 
       {/* Une seule carte, une seule action dominante : ce qu'il y a à faire maintenant. */}
       {!chargement && (
-        <article
-          className="hero-card"
-          aria-labelledby="hero-title"
-          style={{
-            backgroundImage: photoHeros ? `url(${photoHeros})` : undefined,
-          }}
-        >
+        <article ref={hero} className="hero-card" aria-labelledby="hero-title">
+          <img className="hero-athlete" src={`${import.meta.env.BASE_URL}${profile}.webp`} alt="" />
           {nextAction.kind === 'resume' && (
             <>
               <p className="eyebrow">Séance en cours</p>
@@ -235,12 +252,6 @@ export function HomeScreen({
               <p className="hero-sub">
                 {`${seriesFaites} série${pluriel} déjà validée${pluriel} · ${nextAction.description}`}
               </p>
-              <div className="hero-week">
-                {week}
-                <span>
-                  {view.weekSessions} sur {WEEKLY_TARGET}
-                </span>
-              </div>
               <div className="hero-actions">
                 <button
                   className="primary-button"
@@ -258,30 +269,26 @@ export function HomeScreen({
           )}
           {nextAction.kind === 'workout' && (
             <>
-              <span className="hero-chip">
-                {nextAction.day.subtitle} · {nextAction.day.exercises.length} mouvement
-                {nextAction.day.exercises.length > 1 ? 's' : ''}
-              </span>
-              <div className="hero-num" aria-hidden="true">
-                <strong>{estimatedMinutes(nextAction.day)}</strong>
-                <span>MIN</span>
-              </div>
+              <span className="hero-chip">{nextAction.day.subtitle}</span>
               <h2 id="hero-title">{nextAction.day.name}</h2>
-              <p className="hero-sub">{nextAction.description}</p>
-              <div className="hero-week">
-                {week}
-                <span>
-                  {view.weekSessions} sur {WEEKLY_TARGET}
-                </span>
+              <div className="hero-spec">
+                <Clock size={17} /> {estimatedMinutes(nextAction.day)} min
+                <Barbell size={21} /> {nextAction.day.exercises.length} mouvement
+                {nextAction.day.exercises.length > 1 ? 's' : ''}
               </div>
-              <button
-                className="primary-button full"
-                type="button"
-                onClick={() => onStart(nextAction.day)}
-                aria-label={`Commencer ${nextAction.day.name}, ${estimatedMinutes(nextAction.day)} min`}
-              >
-                <Play size={18} weight="fill" /> Commencer
-              </button>
+              <div className="hero-actions">
+                <button
+                  className="primary-button full"
+                  type="button"
+                  onClick={() => onStart(nextAction.day)}
+                  aria-label={`Commencer ${nextAction.day.name}, ${estimatedMinutes(nextAction.day)} min`}
+                >
+                  <Play size={18} weight="fill" /> Commencer
+                </button>
+                <button type="button" className="peek" onClick={() => setPreview(nextAction.day)}>
+                  <List size={19} /> Aperçu
+                </button>
+              </div>
             </>
           )}
           {nextAction.kind === 'measurement' && (
@@ -289,12 +296,6 @@ export function HomeScreen({
               <p className="eyebrow">Point hebdomadaire</p>
               <h2 id="hero-title">{nextAction.label}</h2>
               <p className="hero-sub">{nextAction.description}</p>
-              <div className="hero-week">
-                {week}
-                <span>
-                  {view.weekSessions} sur {WEEKLY_TARGET}
-                </span>
-              </div>
               <button
                 className="primary-button full"
                 type="button"
@@ -310,12 +311,6 @@ export function HomeScreen({
               <p className="eyebrow">Semaine complète</p>
               <h2 id="hero-title">{nextAction.label}</h2>
               <p className="hero-sub">{nextAction.description}</p>
-              <div className="hero-week">
-                {week}
-                <span>
-                  {view.weekSessions} sur {WEEKLY_TARGET}
-                </span>
-              </div>
               <button className="primary-button full" type="button" onClick={onOpenProgression}>
                 Voir mes progrès
               </button>
@@ -328,7 +323,17 @@ export function HomeScreen({
         <nav className="home-section" aria-label="Séances du programme">
           <div className="session-pick-head">
             <h2 className="section-title">Cette semaine</h2>
-            <p>Choisis celle que tu veux, dans l’ordre que tu veux.</p>
+            {nextAction.kind !== 'workout' && program.days[0] && (
+              <button type="button" className="text-button" onClick={() => setPreview(program.days[0])}>
+                Aperçu
+              </button>
+            )}
+            <div className="hero-week">
+              {week}
+              <span>
+                {view.weekSessions} sur {WEEKLY_TARGET}
+              </span>
+            </div>
           </div>
           <div className="session-choices">
             {view.slots.map((slot, index) => (
@@ -403,6 +408,18 @@ export function HomeScreen({
             ))}
           </div>
         </aside>
+      )}
+      {preview && (
+        <WorkoutPreview
+          day={preview}
+          days={program.days}
+          onSelect={setPreview}
+          onClose={() => setPreview(null)}
+          onStart={() => {
+            setPreview(null);
+            onStart(preview);
+          }}
+        />
       )}
     </section>
   );

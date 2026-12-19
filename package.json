@@ -19,7 +19,8 @@
     "e2e": "npm run build && playwright test",
     "e2e:ui": "playwright test --ui",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build && npm run size",
-    "prepare": "husky"
+    "prepare": "husky",
+    "build:apk": "tsc -b && vite build --mode apk"
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.10.0",

@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 const tokens = readFileSync('src/styles/tokens.css', 'utf8');
 const matiere = readFileSync('src/styles/matiere.css', 'utf8');
 const ecrans = readFileSync('src/styles/screens.css', 'utf8');
+const liquidGlass = readFileSync('src/styles/liquid-glass.css', 'utf8');
 
 /** Dernière valeur d'une courbe `linear()`. */
 function arrivee(courbe: string): number {
@@ -96,6 +97,26 @@ describe('couche matière et mouvement', () => {
       const nom = jeton.slice(4, -1);
       expect(jetons.has(nom), nom).toBe(true);
     }
+  });
+
+  it('réserve le flou aux éléments flottants et aux feuilles', () => {
+    expect(liquidGlass).toContain('.topbar::before');
+    expect(liquidGlass).toContain('.bottom-nav');
+    expect(liquidGlass).toContain('.sheet-content');
+    expect(liquidGlass).not.toMatch(
+      /\.(?:hero-card|metric-strip|settings-list|progression-card)\s*\{[^}]*backdrop-filter:\s*(?!none)[^;]+;/s,
+    );
+    expect(liquidGlass).toMatch(/\.hero-card::after\s*\{[^}]*background:\s*none/);
+  });
+
+  it('désactive le flou des feuilles quand la transparence est réduite ou les performances bridées', () => {
+    const transparenceReduite = liquidGlass.slice(liquidGlass.indexOf('@media (prefers-reduced-transparency'));
+    const performancesBasses = liquidGlass.slice(liquidGlass.indexOf('html[data-perf="bas"]'));
+
+    expect(transparenceReduite).toContain('.sheet-content');
+    expect(transparenceReduite).toContain('backdrop-filter: none');
+    expect(performancesBasses).toContain('.sheet-content');
+    expect(performancesBasses).toContain('backdrop-filter: none');
   });
 });
 

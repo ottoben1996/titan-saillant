@@ -29,8 +29,8 @@ const warmup: readonly ExercisePrescription[] = Object.freeze([
     id: 'bosu',
     name: 'Équilibre sur bosu',
     kind: 'warmup',
-    sets: Array.from({ length: 3 }, () => ({ durationSeconds: 20, loadLabel: 'PDC' })),
-    notes: '20 secondes par jambe · pas de pause',
+    sets: Array.from({ length: 3 }, () => ({ durationSeconds: 20, perLeg: true, loadLabel: 'PDC' })),
+    notes: 'Garde le regard fixe et le pied au centre du Bosu.',
   }),
   exercise({
     id: 'velo',
@@ -327,7 +327,7 @@ function plan(
         strength(
           'leg-extension-iso-pdf',
           'Leg extension isométrie unilatéral',
-          { durationSeconds: 20 },
+          { durationSeconds: 20, perLeg: true },
           2,
           90,
           undefined,

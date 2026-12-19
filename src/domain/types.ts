@@ -20,6 +20,7 @@ export type ManualDurationOverrides = Readonly<Record<string, readonly (number |
 export interface SetPrescription {
   readonly repetitions?: number;
   readonly durationSeconds?: number;
+  readonly perLeg?: boolean;
   readonly loadKg?: number;
   readonly loadLabel?: string;
   readonly restSeconds?: number;
@@ -94,6 +95,9 @@ export interface LoggedSet {
 
 export interface SessionTimerState {
   kind: 'rest' | 'tempo';
+  phase?: 'prepare' | 'left' | 'switch' | 'right' | 'work';
+  workSeconds?: number;
+  leftSeconds?: number;
   exerciseId: string;
   setIndex: number;
   remainingSeconds: number;

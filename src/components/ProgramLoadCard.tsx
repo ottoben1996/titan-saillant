@@ -87,6 +87,7 @@ export function ProgramLoadCard({ program, week, onWeekChange }: ProgramLoadCard
           </tbody>
         </table>
       </div>
+      <p className="program-load-hint">Fais glisser le tableau pour lire les autres semaines.</p>
       <small className="program-load-note">
         Les semaines 6 à 8 restent à renseigner ; elles ne remplacent aucune donnée existante.
       </small>

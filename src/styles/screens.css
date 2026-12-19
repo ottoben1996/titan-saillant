@@ -217,26 +217,6 @@
   font-weight: 500;
 }
 
-.hero-num {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-3);
-}
-
-.hero-num strong {
-  font-size: var(--fs-11);
-  line-height: 0.9;
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-num span {
-  font-size: var(--fs-3);
-  font-weight: 600;
-  color: var(--accent);
-}
-
 .hero-card .eyebrow {
   margin: 0;
   color: var(--text-3);
@@ -1620,91 +1600,10 @@
   color: var(--accent);
 }
 
-/* Choix du profil : accueil sobre, deux grandes cartes de verre. */
-.profile-card {
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-6);
-  text-align: center;
-}
-
-.profile-card .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: var(--r-2xl);
-  background: var(--carte-fond);
-  box-shadow: var(--carte-lisere);
-  color: var(--accent);
-}
-
-.app-shell .profile-card h1 {
-  margin: var(--sp-4) 0 0;
-  font-size: var(--fs-titre);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.profile-card .intro {
-  margin: 0;
-  color: var(--text-2);
-  font-size: var(--fs-5);
-  line-height: 1.45;
-}
-
 .profile-load {
   margin: 0;
   color: var(--text-2);
   font-size: var(--fs-4);
-}
-
-.profile-card .profile-actions {
-  width: 100%;
-  margin-top: var(--sp-8);
-  gap: var(--sp-6);
-}
-
-.app-shell .profile-choice {
-  min-height: 88px;
-  padding: var(--sp-8) var(--sp-9);
-  color: var(--text-1);
-}
-
-.profile-choice-ottman {
-  background: radial-gradient(90% 120% at 0% 50%, rgb(var(--accent-rgb) / 0.16), transparent 70%), var(--carte-fond);
-}
-
-.profile-choice-laura {
-  background: radial-gradient(90% 120% at 0% 50%, rgb(255 143 177 / 0.16), transparent 70%), var(--carte-fond);
-}
-
-.profile-choice .avatar {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--r-full);
-  font-size: var(--fs-8);
-}
-
-.profile-choice strong {
-  font-size: var(--fs-7);
-  font-weight: 650;
-}
-
-.profile-choice > svg {
-  color: var(--text-3);
-}
-
-.profile-week {
-  color: var(--text-3);
-}
-
-.privacy-note {
-  margin: var(--sp-6) 0 0;
-  color: var(--text-3);
-  font-size: var(--fs-3);
 }
 
 /* ======================================================== ÉCRANS ÉTROITS === */

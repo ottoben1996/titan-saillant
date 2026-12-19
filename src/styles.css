@@ -121,18 +121,6 @@ input:focus-visible {
   color: var(--text-1);
 }
 
-.profile-screen {
-  display: grid;
-  place-items: center;
-  padding: var(--sp-10);
-}
-
-.profile-card {
-  width: min(100%, 31rem);
-  padding: var(--sp-12) 0;
-}
-
-.profile-card h1,
 .workout-heading h1,
 .completion-screen h1,
 .page-heading h1 {
@@ -142,7 +130,6 @@ input:focus-visible {
   letter-spacing: -0.075em;
 }
 
-.profile-card h1 em,
 .completion-screen h1 em {
   color: var(--accent);
   font-style: normal;
@@ -162,43 +149,6 @@ input:focus-visible {
   font-size: var(--fs-6);
 }
 
-.profile-actions {
-  display: grid;
-  gap: var(--sp-6);
-  margin-top: var(--sp-12);
-}
-
-.profile-choice {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  width: 100%;
-  padding: var(--sp-8);
-  border-radius: var(--r-2xl);
-  background: #ffffff0a;
-  box-shadow: inset 0 1px #ffffff16;
-  transition:
-    transform 0.45s cubic-bezier(0.32, 0.72, 0, 1),
-    background 0.45s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.profile-choice:hover {
-  transform: translateY(-3px);
-  background: #ffffff12;
-}
-
-.profile-choice > span:nth-child(2) {
-  display: grid;
-  text-align: left;
-  flex: 1;
-  gap: var(--sp-2);
-}
-
-.profile-choice strong {
-  font-size: var(--fs-6);
-}
-
-.profile-choice small,
 .resume-banner small,
 .settings-profile small,
 .settings-list small {
@@ -223,15 +173,6 @@ input:focus-visible {
 .avatar-laura {
   background: var(--accent-laura);
   color: var(--accent-laura-ink);
-}
-
-.privacy-note {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  margin-top: var(--sp-12);
-  color: #708277;
-  font-size: var(--fs-2);
 }
 
 .status-dot {
@@ -765,10 +706,6 @@ input:focus-visible {
   .content {
     padding-top: var(--sp-12);
   }
-
-  .profile-card {
-    padding: var(--sp-8) 0;
-  }
 }
 
 .app-shell {
@@ -972,61 +909,9 @@ input:focus-visible {
   color: #789083 !important;
 }
 
-.exercise-timer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-6);
-  margin-bottom: var(--sp-6);
-  padding: var(--sp-6) var(--sp-7);
-  border: 1px solid rgb(var(--accent-rgb) / 0.188);
-  border-radius: var(--r-lg);
-  background: rgb(var(--accent-rgb) / 0.051);
-}
-
-.exercise-timer > div:first-child {
-  display: grid;
-  gap: var(--sp-1);
-}
-
-.exercise-timer strong {
-  font-size: var(--fs-11);
-  line-height: 1;
-  letter-spacing: -0.07em;
-  color: var(--accent);
-}
-
-.exercise-timer small {
-  color: #91a496;
-  font-size: var(--fs-2);
-}
-
-.timer-actions {
-  display: flex;
-  gap: var(--sp-3);
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.timer-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-4) var(--sp-5);
-  border-radius: var(--r-md);
-  background: #ffffff0a;
-  color: #c4d5c8;
-  font-size: var(--fs-2);
-}
-
 .timer-actions button:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.exercise-timer.complete {
-  border-color: rgb(var(--accent-rgb) / 0.4);
-  background: rgb(var(--accent-rgb) / 0.094);
 }
 
 .tutorial-back-button {
@@ -2160,20 +2045,6 @@ input:focus-visible {
   color: var(--accent);
 }
 
-/* Bouton Passer pour le Compteur Tempo */
-
-.timer-actions button.skip-tempo-btn {
-  background: #ffffff14;
-  color: #e5f4ea;
-  border: 1px solid #ffffff1c;
-}
-
-.timer-actions button.skip-tempo-btn:hover {
-  background: rgb(var(--accent-rgb) / 0.133);
-  color: var(--accent);
-  border-color: rgb(var(--accent-rgb) / 0.333);
-}
-
 /* Cockpit de repos unifié & Préparation prochaine série */
 
 .rest-cockpit-container {
@@ -2372,16 +2243,7 @@ input:focus-visible {
 }
 
 .app-shell
-  :where(
-    .profile-choice,
-    .coach-note,
-    .backup-card,
-    .metric-strip,
-    .comparison-card,
-    .progression-card,
-    .settings-list,
-    .history-row
-  ) {
+  :where(.coach-note, .backup-card, .metric-strip, .comparison-card, .progression-card, .settings-list, .history-row) {
   background: var(--carte-fond);
   border: 0;
   box-shadow: var(--carte-lisere);

@@ -181,7 +181,7 @@ export function getExerciseRecommendation(
               (set) =>
                 finite(set.actualDurationSeconds) &&
                 finite(durationTarget) &&
-                set.actualDurationSeconds >= durationTarget,
+                set.actualDurationSeconds >= durationTarget * (exercise.sets[set.setIndex]?.perLeg ? 2 : 1),
             ),
         );
   const confidence: RecommendationConfidence =
@@ -254,7 +254,9 @@ export function getExerciseRecommendation(
     );
   const valid = isCompleteExposure(
     latest.sets,
-    (set) => finite(set.actualDurationSeconds) && set.actualDurationSeconds >= duration,
+    (set) =>
+      finite(set.actualDurationSeconds) &&
+      set.actualDurationSeconds >= duration * (exercise.sets[set.setIndex]?.perLeg ? 2 : 1),
   );
   if (!valid)
     return base('maintain', 'La durée prescrite n’a pas été validée sur toutes les séries.', confidence, [

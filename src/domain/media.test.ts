@@ -4,11 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { exerciseMedia } from './media';
 
 describe('local exercise illustrations', () => {
-  it('keeps embedded RepDB media local and attributed', () => {
+  it('keeps embedded workout visuals local and attributed', () => {
     const legPress = exerciseMedia['presse-cuisses-inclinee'];
     expect(legPress.start).toBe('/exercise-media/leg-press-start.webp');
     expect(legPress.peak).toBe('/exercise-media/leg-press-peak.webp');
-    expect(legPress.credit).toBe('Exercise data by RepDB (repdb.co)');
+    // Les visuels viennent de l'API WorkoutX : l'attribution suit la source,
+    // elle ne peut pas rester sur l'ancien fournisseur.
+    expect(legPress.credit).toBe('Visuels WorkoutX (workoutxapp.com)');
   });
 
   it('assume les mouvements sans illustration honnête plutôt que d’en inventer une', () => {

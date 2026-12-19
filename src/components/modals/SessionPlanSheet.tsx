@@ -40,7 +40,9 @@ function phaseLabelFor(exercise: ExercisePrescription): string {
 function prescriptionSummary(exercise: ExercisePrescription): string {
   const sets = exercise.sets;
   const first = sets[0];
-  const unit = first?.durationSeconds ? `${first.durationSeconds} s` : `${first?.repetitions ?? 0} rép.`;
+  const unit = first?.durationSeconds
+    ? `${first.durationSeconds} s${first.perLeg ? ' par jambe' : ''}`
+    : `${first?.repetitions ?? 0} rép.`;
   const loads = sets.map((set) => set.loadKg).filter((value): value is number => value !== undefined);
   const workingLoad = loads.length ? Math.max(...loads) : undefined;
   const base = `${sets.length} série${sets.length > 1 ? 's' : ''} × ${unit}`;

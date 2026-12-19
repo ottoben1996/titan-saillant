@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { equipmentAlternatives } from '../../domain/alternatives';
 import { getProgram } from '../../domain/programs';
 import { tutorials } from '../../domain/tutorials';
 import type { ProfileId, SessionTimerState, WorkoutDay, WorkoutSession } from '../../domain/types';
-import { playSetValidated, playStepTick } from '../../workout/alerts';
+import { playSetValidated, playStepTick, playTimerChime } from '../../workout/alerts';
 import { getExerciseRecommendation } from '../../workout/coaching';
 import { calculatePlateDelta } from '../../workout/duoManager';
+import { CHANGE_SECONDS, isCircuitDay, nextInterval, restAfter } from '../../workout/intervals';
 import { etiquettePalier, paliersDeCharge } from '../../workout/loadSteps';
 import { computeProgressiveOverload, demandeAllegement } from '../../workout/progressionEngine';
 import { estReporte, getNextStep, getWorkoutExercises, getWorkoutSteps } from '../../workout/runner';
@@ -14,6 +15,7 @@ import { formatLoadKg } from '../../workout/summary';
 import { generateWarmupRamp } from '../../workout/warmupRamp';
 import { ImpossibleSheet } from '../modals/ImpossibleSheet';
 import { SessionPlanSheet } from '../modals/SessionPlanSheet';
+import { CircuitProgress } from '../timers/CircuitDial';
 import { ExerciseTimer } from '../timers/ExerciseTimer';
 import { formatDuration, RestTimer } from '../timers/RestTimer';
 import {
@@ -131,12 +133,14 @@ function formatGhostDelta(currentLoadKg: number, ghostLoadKg: number): { label: 
 }
 
 interface WorkoutScreenProps {
+  renderTopBar?: (children?: ReactNode) => ReactNode;
   profile?: ProfileId;
   day: WorkoutDay;
   session: WorkoutSession;
   history?: WorkoutSession[];
   resting: boolean;
   restSeconds: number;
+  restMultiplier?: number;
   timerSuspended: boolean;
   modalOpen?: boolean;
   onTimerStateChange: (state: SessionTimerState | null) => void;
@@ -166,12 +170,14 @@ interface WorkoutScreenProps {
 }
 
 export function WorkoutScreen({
+  renderTopBar = (children) => children,
   profile,
   day,
   session,
   history = [],
   resting,
   restSeconds,
+  restMultiplier = 1,
   timerSuspended,
   modalOpen,
   onTimerStateChange,
@@ -203,11 +209,10 @@ export function WorkoutScreen({
   const [reps, setReps] = useState('');
   const [load, setLoad] = useState('');
   const [duration, setDuration] = useState('');
-  const [tempoSkipped, setTempoSkipped] = useState(false);
   const [recommendationDismissed, setRecommendationDismissed] = useState(false);
   const [timerRestartNonce, setTimerRestartNonce] = useState(0);
   const [loadDirty, setLoadDirty] = useState(false);
-  const [durationDirty, setDurationDirty] = useState(false);
+  const [editedStep, setEditedStep] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** Courte célébration visuelle sur le bouton et la carte à chaque série validée. */
   const [justValidated, setJustValidated] = useState(false);
@@ -225,6 +230,19 @@ export function WorkoutScreen({
   );
 
   const stepKey = `${exercise?.id ?? 'none'}-${step.setIndex ?? 0}`;
+  const workoutPanel = useRef<HTMLElement>(null);
+  const activeTimer = session.activeTimer;
+  const matchingTimer =
+    activeTimer && activeTimer.exerciseId === exercise?.id && activeTimer.setIndex === step.setIndex
+      ? activeTimer
+      : undefined;
+  const tempo = matchingTimer?.kind === 'tempo' ? matchingTimer : undefined;
+  const preparing = tempo?.phase === 'prepare' || tempo?.phase === 'switch';
+  const durationDirty = editedStep === stepKey;
+  const workSeconds =
+    durationDirty && duration.trim() !== ''
+      ? parseSafeInt(duration, prescription?.durationSeconds ?? 0, 0, 3600)
+      : (tempo?.workSeconds ?? prescription?.durationSeconds ?? 0);
 
   /**
    * La charge telle qu'elle doit s'afficher : convertie si une alternative est
@@ -246,14 +264,17 @@ export function WorkoutScreen({
   const reporte = estReporte(session, day);
 
   useEffect(() => {
+    if (workoutPanel.current) workoutPanel.current.scrollTop = 0;
+  }, [stepKey, resting]);
+
+  useEffect(() => {
     setAdvancedInputsOpen(false);
-    setTempoSkipped(false);
     setReps(prescription?.repetitions?.toString() ?? '');
     const suggestedAltLoad = activeAlternative?.suggestedLoadKg?.(prescription?.loadKg);
     setLoad(suggestedAltLoad ? suggestedAltLoad.toString() : (prescription?.loadKg?.toString() ?? ''));
-    setDuration(prescription?.durationSeconds?.toString() ?? '');
+    setDuration((tempo?.workSeconds ?? prescription?.durationSeconds)?.toString() ?? '');
     setLoadDirty(false);
-    setDurationDirty(false);
+    setEditedStep(null);
     setTimerRestartNonce(0);
   }, [stepKey, activeAlternative]);
 
@@ -337,9 +358,8 @@ export function WorkoutScreen({
       const current = parseSafeInt(prev, 0);
       return Math.max(0, current + delta).toString();
     });
-    setDurationDirty(true);
+    setEditedStep(stepKey);
     setTimerRestartNonce((value) => value + 1);
-    setTempoSkipped(false);
   };
 
   const holdDurationMinus = useAppuiMaintenu(() => handleAdjustDuration(-5));
@@ -364,13 +384,13 @@ export function WorkoutScreen({
     setJustValidated(true);
     triggerHaptic(45);
     playSetValidated();
-    if (matchingTimer?.kind === 'tempo') {
-      onTimerStateChange(null);
-    }
     try {
       await onCompleteSet({
         repetitions: reps.trim() !== '' ? parseSafeInt(reps, undefined, 0, 200) : undefined,
-        durationSeconds: duration.trim() !== '' ? parseSafeInt(duration, undefined, 0, 3600) : undefined,
+        durationSeconds:
+          duration.trim() === ''
+            ? undefined
+            : workSeconds + (prescription?.perLeg ? (tempo?.leftSeconds ?? workSeconds) : 0),
         loadKg: load.trim() !== '' ? parseSafeFloat(load, undefined, 0, 600) : undefined,
       });
       setAnnulable({ numero: numeroValide, id: Date.now() });
@@ -385,7 +405,7 @@ export function WorkoutScreen({
 
   const completedInDay = session.loggedSets.length;
   const totalSets = steps.length;
-  const progress = Math.round((completedInDay / totalSets) * 100);
+  const progress = Math.min(100, Math.round((completedInDay / Math.max(1, totalSets)) * 100));
   const nextStep = steps[(step.sequenceIndex ?? completedInDay) + 1];
   const nextExercise = nextStep?.exerciseIndex === undefined ? null : exercises[nextStep.exerciseIndex];
   // Même mouvement à l'étape suivante (bosu ×3) : nommer l'exercice qu'on fait
@@ -394,12 +414,51 @@ export function WorkoutScreen({
     nextStep && nextStep.exerciseIndex === step.exerciseIndex && nextStep.setIndex !== undefined
       ? `série ${nextStep.setIndex + 1}`
       : (nextExercise?.name ?? 'fin de séance');
-  const activeTimer = session.activeTimer;
-  const matchingTimer =
-    activeTimer && activeTimer.exerciseId === exercise?.id && activeTimer.setIndex === step.setIndex
-      ? activeTimer
-      : undefined;
-  const tempoReady = !prescription?.durationSeconds || tempoSkipped || matchingTimer?.remainingSeconds === 0;
+  const tempoReady = !prescription?.durationSeconds || tempo?.remainingSeconds === 0;
+  const circuitDay = isCircuitDay(day);
+  useEffect(() => {
+    if (circuitDay) void import('../../styles/circuit.css');
+  }, [circuitDay]);
+  const group = exercise?.circuitId ? exercises.filter((item) => item.circuitId === exercise.circuitId) : [];
+  const circuit = exercise?.circuitId
+    ? {
+        round: (step.setIndex ?? 0) + 1,
+        rounds: exercise.sets.length,
+        position: group.indexOf(exercise),
+        movements: group.map((item) => item.id),
+        completed: new Set(session.loggedSets.map((set) => `${set.exerciseId}-${set.setIndex}`)),
+      }
+    : undefined;
+  const target = prescription?.durationSeconds
+    ? `${workSeconds} s d’effort`
+    : `${prescription?.repetitions} répétitions`;
+  const equipment = prescription?.loadLabel === 'PDC' ? 'Poids du corps' : prescription?.loadLabel;
+  const scheduledRest = exercise && Math.round(restAfter(exercise, step.setIndex ?? 0) * restMultiplier);
+  const circuitRunning = circuit && prescription?.durationSeconds && tempo?.started && !tempo.paused && !tempoReady;
+  const autoAdvance = Boolean(
+    exercise && (circuitDay || (nextExercise && restAfter(exercise, step.setIndex ?? 0) === 0)),
+  );
+  const finishInterval = (skipped: boolean) => {
+    if (skipped && !preparing) {
+      return false;
+    }
+    if (tempo) {
+      const next = nextInterval(tempo, workSeconds, Boolean(prescription?.perLeg));
+      if (next || preparing) {
+        if (preparing) playTimerChime('tempo');
+        else playStepTick();
+        triggerHaptic(40);
+        onTimerStateChange(next ?? null);
+        return true;
+      }
+    }
+    if (autoAdvance && !skipped && duration.trim() !== '') {
+      void handleCompleteSet();
+      return true;
+    }
+    onTimerDone('tempo');
+    return false;
+  };
 
   // Calcul de la surcharge progressive & performance précédente (Ghost Data) - mémoïsé
   const progression = useMemo(
@@ -475,19 +534,63 @@ export function WorkoutScreen({
   // hooks than expected »), ce qui cassait l'écran de bilan.
   if (isComplete)
     return (
-      <CompletionFeedback
-        session={session}
-        profileId={profile}
-        history={history}
-        onSessionChange={onSessionChange}
-        onFinish={onFinish}
-      />
+      <>
+        {renderTopBar()}
+        <CompletionFeedback
+          session={session}
+          profileId={profile}
+          history={history}
+          onSessionChange={onSessionChange}
+          onFinish={onFinish}
+        />
+      </>
     );
 
   const showRestIsland = resting && restSeconds > 0 && (restOutOfView || planOpen);
 
-  return (
-    <section className="content workout-content">
+  const sessionHeader = (
+    <div className="workout-heading-ligne">
+      {annulable ? (
+        <div className="serie-validee" key={annulable.id}>
+          <span role="status">Série {annulable.numero} validée</span>
+          <button
+            type="button"
+            aria-label={`Annuler la série ${annulable.numero}`}
+            onClick={() => {
+              setAnnulable(null);
+              onUndoSet();
+            }}
+          >
+            Annuler
+          </button>
+        </div>
+      ) : (
+        <div className="session-info">
+          <p className="eyebrow">{phaseLabel}</p>
+          <span className="session-elapsed">
+            <Clock size={13} />
+            <span className="sr-only">Durée de la séance</span>
+            {formatDuration(elapsedSeconds)}
+          </span>
+        </div>
+      )}
+      <button
+        type="button"
+        className="icon-button workout-menu-btn"
+        aria-label="Plus d’options"
+        onClick={() => setMenuOpen(true)}
+      >
+        <Ellipsis size={22} />
+      </button>
+    </div>
+  );
+
+  const controls = (
+    <section
+      className="content workout-content"
+      ref={workoutPanel}
+      data-circuit={circuit ? (resting ? 'rest' : 'active') : undefined}
+    >
       {showRestIsland && (
         <button
           type="button"
@@ -505,38 +608,27 @@ export function WorkoutScreen({
         </button>
       )}
       <div className="workout-heading">
-        {/* En-tête minimal : la phase, le nom entier, la progression, et un seul
-            bouton pour tout le reste. Les trois pastilles d'action passaient sur
-            deux lignes à 390 px, au-dessus de la prescription. */}
-        <div className="workout-heading-ligne">
-          <p className="eyebrow">{phaseLabel}</p>
-          <span className="session-elapsed">
-            <Clock size={13} />
-            <span className="sr-only">Durée de la séance</span>
-            {formatDuration(elapsedSeconds)}
-          </span>
-          <button
-            type="button"
-            className="icon-button workout-menu-btn"
-            aria-label="Plus d’options"
-            onClick={() => setMenuOpen(true)}
-          >
-            <Ellipsis size={22} />
-          </button>
-        </div>
-        <h1>{activeAlternative ? activeAlternative.name : exercise?.name}</h1>
+        <h1 key={exercise?.id}>{activeAlternative ? activeAlternative.name : exercise?.name}</h1>
         {activeAlternative && (
           <p className="alternative-active-badge">{`Alternative active · original\u00a0: ${exercise?.name ?? ''}`}</p>
         )}
-        <button type="button" className="workout-progress" onClick={() => setPlanOpen(true)}>
-          <span className="workout-progress-texte">
-            Exercice {(step.exerciseIndex ?? exercises.length - 1) + 1} sur {exercises.length}
-            <span className="sr-only"> · voir la liste des exercices</span>
-          </span>
-          <span className="progress-track" aria-hidden="true">
-            <i style={{ width: `${progress}%` }} />
-          </span>
-        </button>
+        <div className="training-tools">
+          <button type="button" className="workout-progress" onClick={() => setPlanOpen(true)}>
+            <span className="workout-progress-texte">
+              Exercice {(step.exerciseIndex ?? exercises.length - 1) + 1} sur {exercises.length}
+              <span className="sr-only"> · voir la liste des exercices</span>
+              <b aria-hidden="true">{progress} %</b>
+            </span>
+            <span className="progress-track" aria-hidden="true">
+              <i style={{ transform: `scaleX(${progress / 100})` }} />
+            </span>
+          </button>
+          {exercise && !activeAlternative && tutorials[exercise.id] && (
+            <button type="button" className="technique" onClick={() => onTutorial(exercise.id)}>
+              <Video size={18} /> Technique
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Le profil ne se change plus pendant la séance : le sélecteur vivait à
@@ -560,235 +652,237 @@ export function WorkoutScreen({
               boutons occupaient environ 330 px sur 844, en plus de la barre de
               validation : la consigne passait dessous, à moitié cachée. Il est
               en tête de colonne, donc visible dès l'arrivée sur la série. */}
-          {prescription.durationSeconds && !resting ? (
+          {circuit && !resting && !preparing && !prescription.durationSeconds && <CircuitProgress {...circuit} />}
+          {(prescription.durationSeconds || preparing) && !resting ? (
             <ExerciseTimer
-              key={`${exercise.id}-${step.setIndex}`}
+              circuit={circuit}
+              key={`${stepKey}-${tempo?.phase ?? (prescription.perLeg ? 'left' : 'work')}`}
               exerciseId={exercise.id}
               setIndex={step.setIndex!}
-              /* Tant que la personne n'a pas touché au champ, le chrono prend la
-                 prescription. Sans ça, il héritait de la durée de l'exercice
-                 précédent : le vélo de 180 s démarrait à 20 s, et sa propre
-                 publication d'état réinjectait ces 20 s comme point de départ. */
-              durationSeconds={
-                durationDirty && duration.trim() !== ''
-                  ? parseSafeInt(duration, prescription.durationSeconds, 0, 3600)
-                  : prescription.durationSeconds
-              }
-              initialState={matchingTimer?.kind === 'tempo' ? matchingTimer : undefined}
-              suspended={timerSuspended}
+              durationSeconds={preparing ? CHANGE_SECONDS : workSeconds}
+              workSeconds={workSeconds}
+              nextLabel={circuit && scheduledRest ? `${scheduledRest} s de repos` : autoAdvance ? nextLabel : undefined}
+              perLeg={prescription.perLeg}
+              setCount={exercise.sets.length}
+              initialState={tempo}
+              suspended={timerSuspended || planOpen || menuOpen || impossibleOpen}
               onStateChange={onTimerStateChange}
-              onDone={() => {
-                setTempoSkipped(true);
-                onTimerDone('tempo');
-              }}
-              onSkip={() => setTempoSkipped(true)}
-              restartNonce={timerRestartNonce}
+              onDone={finishInterval}
+              restartNonce={preparing || !durationDirty ? 0 : timerRestartNonce}
             />
           ) : null}
+          {circuit && prescription.durationSeconds && !resting && !tempoReady && (
+            <div className="circuit-cue" key={stepKey}>
+              <ArrowRight size={22} />
+              <div>
+                <span>{[target, equipment].filter(Boolean).join(' · ')}</span>
+                <strong>Ensuite · {nextLabel}</strong>
+              </div>
+            </div>
+          )}
 
-          <div className={`prescription-card compact${resting ? ' repose' : ''}${justValidated ? ' validee' : ''}`}>
-            {/* Décision A du 6 octobre : pendant le repos, la carte de la série
+          {circuit && (resting || (prescription.durationSeconds && !tempoReady)) ? null : (
+            <div className={`prescription-card compact${resting ? ' repose' : ''}${justValidated ? ' validee' : ''}`}>
+              {/* Décision A du 6 octobre : pendant le repos, la carte de la série
                 terminée se réduit à cette seule ligne. Ce qui reste à l'écran est
                 ce qui sert — le compte à rebours, ses boutons, et ce qu'il faut
                 préparer pour la suite. */}
-            {resting && (
-              <p className="repose-line">
-                <span>
-                  Série {step.setIndex! + 1} validée
-                  {reporte && <span className="report-chip">Reprise</span>}
-                </span>
-                <strong>
-                  {prescription.durationSeconds
-                    ? `${prescription.durationSeconds} s`
-                    : `${prescription.repetitions} répétitions`}
-                  {prescription.loadKg !== undefined
-                    ? ` · ${formatLoadKg(activeAlternative?.suggestedLoadKg?.(prescription.loadKg) ?? prescription.loadKg)} kg`
-                    : ''}
-                </strong>
-              </p>
-            )}
-            <span className="eyebrow">
-              {phaseLabel} · série {step.setIndex! + 1}
-              {reporte && <span className="report-chip">Reprise</span>}
-            </span>
-            <div className="prescription-main">
-              {prescription.durationSeconds ? (
-                <>
+              {resting && (
+                <p className="repose-line">
+                  <span>
+                    Série {step.setIndex! + 1} validée
+                    {reporte && <span className="report-chip">Reprise</span>}
+                  </span>
                   <strong>
-                    <NombreAnime valeur={prescription.durationSeconds} decimals={0} />
+                    {prescription.durationSeconds
+                      ? `${prescription.durationSeconds} s${prescription.perLeg ? ' par jambe' : ''}`
+                      : `${prescription.repetitions} répétitions`}
+                    {prescription.loadKg !== undefined
+                      ? ` · ${formatLoadKg(activeAlternative?.suggestedLoadKg?.(prescription.loadKg) ?? prescription.loadKg)} kg`
+                      : ''}
                   </strong>
-                  <span>secondes</span>
-                </>
-              ) : (
-                <>
-                  <strong>
-                    <NombreAnime valeur={prescription.repetitions ?? 0} decimals={0} />
-                  </strong>
-                  <span>répétitions</span>
-                </>
+                </p>
               )}
-              {chargeAffichee !== undefined && (
-                <b>
-                  <NombreAnime valeur={chargeAffichee} decimals={1} minDecimals={0} suffixe="kg" />
-                </b>
-              )}
-            </div>
-
-            {/* Calculateur de disques par côté avec tare automatique */}
-            {prescription.loadKg !== undefined && prescription.loadKg >= 20 && !activeAlternative && (
-              <PlateBadge totalLoadKg={currentLoadVal || prescription.loadKg} exerciseId={exercise.id} />
-            )}
-
-            {/* Rendue seulement quand elle propose un changement : « garder la
-                prescription » prenait 180 px pour ne rien proposer. */}
-            {recommendation &&
-              recommendation.action !== 'maintain' &&
-              prescription.phase !== 'warmup' &&
-              !recommendationDismissed && (
-                <div className="coaching-recommendation" role="region" aria-label="Recommandation du coach">
-                  <div className="coaching-recommendation-copy">
+              <span className="eyebrow">
+                {phaseLabel} · série {step.setIndex! + 1}
+                {reporte && <span className="report-chip">Reprise</span>}
+              </span>
+              <div className="prescription-main">
+                {prescription.durationSeconds ? (
+                  <>
                     <strong>
-                      {recommendation.action === 'increase'
-                        ? 'Progression possible'
-                        : recommendation.action === 'reduce'
-                          ? 'Priorité à la sécurité'
-                          : 'Prescription à conserver'}
+                      <NombreAnime valeur={prescription.durationSeconds} decimals={0} />
                     </strong>
-                    <span>{recommendation.reason}</span>
-                    <small>
-                      Confiance{'\u00a0'}:{' '}
-                      {recommendation.confidence === 'high'
-                        ? 'élevée'
-                        : recommendation.confidence === 'medium'
-                          ? 'moyenne'
-                          : 'prudente'}
-                    </small>
+                    <span>{prescription.perLeg ? 's par jambe' : 'secondes'}</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>
+                      <NombreAnime valeur={prescription.repetitions ?? 0} decimals={0} />
+                    </strong>
+                    <span>répétitions</span>
+                  </>
+                )}
+                {chargeAffichee !== undefined && (
+                  <b>
+                    <NombreAnime valeur={chargeAffichee} decimals={1} minDecimals={0} suffixe="kg" />
+                  </b>
+                )}
+              </div>
+
+              {/* Calculateur de disques par côté avec tare automatique */}
+              {prescription.loadKg !== undefined && prescription.loadKg >= 20 && !activeAlternative && (
+                <PlateBadge totalLoadKg={currentLoadVal || prescription.loadKg} exerciseId={exercise.id} />
+              )}
+
+              {/* Rendue seulement quand elle propose un changement : « garder la
+                prescription » prenait 180 px pour ne rien proposer. */}
+              {recommendation &&
+                recommendation.action !== 'maintain' &&
+                prescription.phase !== 'warmup' &&
+                !recommendationDismissed && (
+                  <div className="coaching-recommendation" role="region" aria-label="Recommandation du coach">
+                    <div className="coaching-recommendation-copy">
+                      <strong>
+                        {recommendation.action === 'increase'
+                          ? 'Progression possible'
+                          : recommendation.action === 'reduce'
+                            ? 'Priorité à la sécurité'
+                            : 'Prescription à conserver'}
+                      </strong>
+                      <span>{recommendation.reason}</span>
+                      <small>
+                        Confiance{'\u00a0'}:{' '}
+                        {recommendation.confidence === 'high'
+                          ? 'élevée'
+                          : recommendation.confidence === 'medium'
+                            ? 'moyenne'
+                            : 'prudente'}
+                      </small>
+                    </div>
+                    <div className="coaching-recommendation-actions">
+                      {recommendation.action === 'increase' &&
+                        (recommendation.suggestedLoadKg !== undefined ||
+                          recommendation.suggestedDurationSeconds !== undefined) && (
+                          <button
+                            type="button"
+                            className="coaching-apply-btn"
+                            onClick={() => {
+                              if (recommendation.suggestedLoadKg !== undefined && !loadDirty)
+                                setLoad(String(recommendation.suggestedLoadKg));
+                              if (recommendation.suggestedDurationSeconds !== undefined && !durationDirty) {
+                                setDuration(String(recommendation.suggestedDurationSeconds));
+                                // La durée conseillée remplace la prescription : le
+                                // chrono la prend, sinon il garderait l'ancienne.
+                                setEditedStep(stepKey);
+                                setTimerRestartNonce((value) => value + 1);
+                              }
+                            }}
+                          >
+                            Appliquer à cette séance
+                          </button>
+                        )}
+                      <button
+                        type="button"
+                        className="coaching-keep-btn"
+                        onClick={() => setRecommendationDismissed(true)}
+                      >
+                        Garder la prescription
+                      </button>
+                    </div>
                   </div>
-                  <div className="coaching-recommendation-actions">
-                    {recommendation.action === 'increase' &&
-                      (recommendation.suggestedLoadKg !== undefined ||
-                        recommendation.suggestedDurationSeconds !== undefined) && (
-                        <button
-                          type="button"
-                          className="coaching-apply-btn"
-                          onClick={() => {
-                            if (recommendation.suggestedLoadKg !== undefined && !loadDirty)
-                              setLoad(String(recommendation.suggestedLoadKg));
-                            if (recommendation.suggestedDurationSeconds !== undefined && !durationDirty) {
-                              setDuration(String(recommendation.suggestedDurationSeconds));
-                              // La durée conseillée remplace la prescription : le
-                              // chrono la prend, sinon il garderait l'ancienne.
-                              setDurationDirty(true);
-                              setTimerRestartNonce((value) => value + 1);
-                              setTempoSkipped(false);
-                            }
-                          }}
-                        >
-                          Appliquer à cette séance
-                        </button>
-                      )}
-                    <button
-                      type="button"
-                      className="coaching-keep-btn"
-                      onClick={() => setRecommendationDismissed(true)}
-                    >
-                      Garder la prescription
-                    </button>
-                  </div>
+                )}
+
+              {/* Surcharge progressive conseillée : par l'aisance, ou parce qu'elle a été demandée */}
+              {progression && prescription.phase !== 'warmup' && !recommendation && (
+                <div className="progression-hint-banner">
+                  <span className="prog-pill">{progression.source === 'demande' ? 'Ta consigne' : 'Défi coach'}</span>
+                  <span>
+                    {progression.source === 'demande' ? (
+                      <>
+                        Tu avais demandé à charger plus : <strong>{progression.suggestedLoadKg} kg</strong> (+
+                        {progression.incrementKg} kg)
+                      </>
+                    ) : (
+                      <>
+                        Objectif suggéré : <strong>{progression.suggestedLoadKg} kg</strong> (+{progression.incrementKg}{' '}
+                        kg)
+                      </>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="prog-apply-btn"
+                    onClick={() => {
+                      setLoad(progression.suggestedLoadKg.toString());
+                      setLoadDirty(true);
+                    }}
+                  >
+                    Appliquer
+                  </button>
                 </div>
               )}
 
-            {/* Surcharge progressive conseillée : par l'aisance, ou parce qu'elle a été demandée */}
-            {progression && prescription.phase !== 'warmup' && !recommendation && (
-              <div className="progression-hint-banner">
-                <span className="prog-pill">{progression.source === 'demande' ? 'Ta consigne' : 'Défi coach'}</span>
-                <span>
-                  {progression.source === 'demande' ? (
-                    <>
-                      Tu avais demandé à charger plus : <strong>{progression.suggestedLoadKg} kg</strong> (+
-                      {progression.incrementKg} kg)
-                    </>
-                  ) : (
-                    <>
-                      Objectif suggéré : <strong>{progression.suggestedLoadKg} kg</strong> (+{progression.incrementKg}{' '}
-                      kg)
-                    </>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className="prog-apply-btn"
-                  onClick={() => {
-                    setLoad(progression.suggestedLoadKg.toString());
-                    setLoadDirty(true);
-                  }}
-                >
-                  Appliquer
-                </button>
-              </div>
-            )}
+              {/* Demande d'allègement : la charge prescrite ne bouge pas, mais on le dit */}
+              {allegementDemande && prescription.phase !== 'warmup' && (
+                <p className="progression-allgement">
+                  Tu as demandé d’alléger la dernière fois. La charge reste celle du coach : soigne la technique et
+                  arrête la série dès que l’effort dépasse 8 sur 10.
+                </p>
+              )}
 
-            {/* Demande d'allègement : la charge prescrite ne bouge pas, mais on le dit */}
-            {allegementDemande && prescription.phase !== 'warmup' && (
-              <p className="progression-allgement">
-                Tu as demandé d’alléger la dernière fois. La charge reste celle du coach : soigne la technique et arrête
-                la série dès que l’effort dépasse 8 sur 10.
-              </p>
-            )}
-
-            {/* Montée en gamme conseillée (Warm-up Ramp-up) */}
-            {warmupSteps.length > 0 && prescription.phase !== 'warmup' && step.setIndex === 0 && (
-              <div className="warmup-ramp-wrapper">
-                <button
-                  type="button"
-                  className="warmup-ramp-toggle"
-                  onClick={() => setShowWarmupRamp((v) => !v)}
-                  aria-expanded={showWarmupRamp}
-                >
-                  <span>
-                    <Bolt size={16} /> Montée en gamme conseillée ({warmupSteps.length} paliers)
-                  </span>
-                  <small>{showWarmupRamp ? 'Masquer' : 'Afficher'}</small>
-                </button>
-                {showWarmupRamp && (
-                  <div className="warmup-ramp-list">
-                    {warmupSteps.map((ws) => (
-                      <div key={ws.stepIndex} className="warmup-ramp-step">
-                        <div className="warmup-ramp-info">
-                          <span className="warmup-ramp-badge">
-                            Palier {ws.stepIndex} · {ws.percentage}%
-                          </span>
-                          <strong>
-                            {formatLoadKg(ws.loadKg)} kg × {ws.repetitions} réps
-                          </strong>
-                          <small>
-                            {ws.purpose} · Repos {ws.restSeconds}s
-                          </small>
+              {/* Montée en gamme conseillée (Warm-up Ramp-up) */}
+              {warmupSteps.length > 0 && prescription.phase !== 'warmup' && step.setIndex === 0 && (
+                <div className="warmup-ramp-wrapper">
+                  <button
+                    type="button"
+                    className="warmup-ramp-toggle"
+                    onClick={() => setShowWarmupRamp((v) => !v)}
+                    aria-expanded={showWarmupRamp}
+                  >
+                    <span>
+                      <Bolt size={16} /> Montée en gamme conseillée ({warmupSteps.length} paliers)
+                    </span>
+                    <small>{showWarmupRamp ? 'Masquer' : 'Afficher'}</small>
+                  </button>
+                  {showWarmupRamp && (
+                    <div className="warmup-ramp-list">
+                      {warmupSteps.map((ws) => (
+                        <div key={ws.stepIndex} className="warmup-ramp-step">
+                          <div className="warmup-ramp-info">
+                            <span className="warmup-ramp-badge">
+                              Palier {ws.stepIndex} · {ws.percentage}%
+                            </span>
+                            <strong>
+                              {formatLoadKg(ws.loadKg)} kg × {ws.repetitions} réps
+                            </strong>
+                            <small>
+                              {ws.purpose} · Repos {ws.restSeconds}s
+                            </small>
+                          </div>
+                          <button
+                            type="button"
+                            className="warmup-ramp-apply-btn"
+                            onClick={() => {
+                              setLoad(ws.loadKg.toString());
+                              setLoadDirty(true);
+                            }}
+                            title="Charger ce palier"
+                          >
+                            Tester
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          className="warmup-ramp-apply-btn"
-                          onClick={() => {
-                            setLoad(ws.loadKg.toString());
-                            setLoadDirty(true);
-                          }}
-                          title="Charger ce palier"
-                        >
-                          Tester
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-            <p>
-              {exercise.notes ??
-                prescription.loadLabel ??
-                'Reste propre dans ton mouvement. Le contrôle est ta meilleure charge.'}
-            </p>
-          </div>
+              <p>
+                {exercise.notes ?? equipment ?? 'Reste propre dans ton mouvement. Le contrôle est ta meilleure charge.'}
+              </p>
+            </div>
+          )}
 
           {/* Pendant le repos, le compte à rebours passe en tête (décision du
               6 octobre). Sa place mesurée était à 804 px sur un écran de 844, et
@@ -798,16 +892,18 @@ export function WorkoutScreen({
           {resting && exercise ? (
             <div ref={restAnchorRef} className="rest-cockpit-container">
               <RestTimer
+                circuit={circuit}
+                target={prescription.durationSeconds ? 'Départ auto' : 'Récupération'}
                 exerciseId={exercise.id}
                 setIndex={step.setIndex!}
                 seconds={restSeconds}
                 initialState={matchingTimer?.kind === 'rest' ? matchingTimer : undefined}
-                suspended={Boolean(modalOpen)}
+                suspended={circuitDay ? timerSuspended || planOpen || menuOpen || impossibleOpen : Boolean(modalOpen)}
                 onStateChange={onTimerStateChange}
                 onDone={(manuel) => onTimerDone('rest', manuel)}
               />
 
-              {exercise && prescription && (
+              {!circuit && exercise && prescription && (
                 <div className="rest-next-preview-card" role="group" aria-label="À préparer pendant ton repos">
                   <div className="rest-next-header">
                     <span className="rest-next-badge">Prochaine série</span>
@@ -824,7 +920,7 @@ export function WorkoutScreen({
                     </span>
                     <span className="rest-next-target">
                       {prescription.durationSeconds !== undefined
-                        ? `${prescription.durationSeconds} s`
+                        ? `${prescription.durationSeconds} s${prescription.perLeg ? ' par jambe' : ''}`
                         : prescription.repetitions !== undefined
                           ? `${prescription.repetitions} répétitions`
                           : (prescription.loadLabel ?? '')}
@@ -848,14 +944,25 @@ export function WorkoutScreen({
                 </div>
               )}
             </div>
+          ) : circuitRunning ? (
+            <div className="circuit-auto">
+              <span aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              Enchaînement automatique
+            </div>
           ) : (
             <div className="log-card compact">
               <div className="log-card-heading">
                 <span>Ta performance</span>
                 <small>
-                  {prescription.durationSeconds && !tempoReady
-                    ? 'Lance le chrono, ou valide directement'
-                    : 'Ajuste si besoin, puis valide'}
+                  {autoAdvance && tempo?.started && !tempoReady
+                    ? 'Enchaînement automatique'
+                    : prescription.durationSeconds && !tempoReady
+                      ? 'Lance le chrono, ou valide directement'
+                      : 'Ajuste si besoin, puis valide'}
                 </small>
               </div>
 
@@ -878,21 +985,22 @@ export function WorkoutScreen({
               <div className="stepper-rapide">
                 {prescription.durationSeconds ? (
                   <div className="stepper-group">
-                    <span className="stepper-label">Durée (secondes)</span>
+                    <span className="stepper-label">
+                      {prescription.perLeg ? 'Durée par jambe (secondes)' : 'Durée (secondes)'}
+                    </span>
                     <div className="stepper-controls">
                       <button type="button" className="step-btn" aria-label="Retirer 5 secondes" {...holdDurationMinus}>
                         <Minus size={22} />
                       </button>
                       <input
-                        aria-label="Durée (secondes)"
+                        aria-label={prescription.perLeg ? 'Durée par jambe (secondes)' : 'Durée (secondes)'}
                         inputMode="numeric"
                         className="stepper-input"
                         value={duration}
                         onChange={(e) => {
                           setDuration(e.target.value);
-                          setDurationDirty(true);
+                          setEditedStep(stepKey);
                           setTimerRestartNonce((value) => value + 1);
-                          setTempoSkipped(false);
                         }}
                       />
                       <button type="button" className="step-btn" aria-label="Ajouter 5 secondes" {...holdDurationPlus}>
@@ -999,7 +1107,16 @@ export function WorkoutScreen({
       {/* Pendant le repos, la carte « PROCHAINE SÉRIE » dit déjà ce qui vient, et
           de plus près : deux repères simultanés pour la même question, c'est un
           de trop — c'est exactement là que la lecture décroche. */}
-      {resting ? null : (
+      {circuit && resting && (
+        <div className="circuit-cue" key={`${stepKey}-${resting}`}>
+          <ArrowRight size={22} />
+          <div>
+            <span>À préparer</span>
+            <strong>{[target, equipment].filter(Boolean).join(' · ')}</strong>
+          </div>
+        </div>
+      )}
+      {resting || (circuit && prescription?.durationSeconds && !tempoReady) ? null : (
         <div className="next-hint">
           <ArrowRight size={16} /> Ensuite{'\u00a0'}: {nextLabel}
         </div>
@@ -1008,7 +1125,7 @@ export function WorkoutScreen({
       {/* Le seul élément collé de l'écran : la barre de verre de validation.
           Tant que le chrono du tempo n'est pas écoulé, c'est lui l'action
           principale ; la validation reste possible, en second plan. */}
-      {exercise && prescription && !resting && (
+      {exercise && prescription && !resting && !circuitRunning && (
         <div className="barre-validation verre">
           <button
             type="button"
@@ -1017,23 +1134,13 @@ export function WorkoutScreen({
             disabled={isSubmitting}
           >
             <Check size={20} weight="bold" className={justValidated ? 'check-trace' : undefined} />{' '}
-            {justValidated ? 'Série validée' : isSubmitting ? 'Enregistrement…' : 'Valider la série'}
-          </button>
-        </div>
-      )}
-
-      {annulable && (
-        <div className="serie-validee" key={annulable.id}>
-          <span role="status">Série {annulable.numero} validée</span>
-          <button
-            type="button"
-            aria-label={`Annuler la série ${annulable.numero}`}
-            onClick={() => {
-              setAnnulable(null);
-              onUndoSet();
-            }}
-          >
-            Annuler
+            {justValidated
+              ? 'Série validée'
+              : isSubmitting
+                ? 'Enregistrement…'
+                : autoAdvance && tempo?.started && !tempoReady
+                  ? 'Valider la série manuellement'
+                  : 'Valider la série'}
           </button>
         </div>
       )}
@@ -1122,5 +1229,37 @@ export function WorkoutScreen({
         </SheetContent>
       </Sheet>
     </section>
+  );
+  return (
+    <>
+      {renderTopBar(sessionHeader)}
+      <aside className="training-meter" aria-hidden="true">
+        <span>{day.subtitle}</span>
+        <strong>{day.name}</strong>
+        <div className="training-gauge">
+          <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="100" cy="100" r="95" pathLength="300" strokeDasharray="1 4" strokeWidth="5" />
+            <circle cx="100" cy="100" r="84" strokeWidth="9" />
+            <circle
+              cx="100"
+              cy="100"
+              r="84"
+              strokeWidth="9"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={100 - progress}
+            />
+          </svg>
+          <b>
+            <NombreAnime valeur={progress} decimals={0} />
+             %
+          </b>
+          <span>
+            {completedInDay} / {totalSets} séries
+          </span>
+        </div>
+      </aside>
+      {controls}
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { BottomNav, type Screen } from './components/layout/BottomNav';
 import { TopBar } from './components/layout/TopBar';
 import { AlternativeModal } from './components/modals/AlternativeModal';
@@ -6,8 +6,6 @@ import { EnergyCheckinModal, type EnergyLevel } from './components/modals/Energy
 import { ExerciseSheet } from './components/modals/ExerciseSheet';
 import { ExitWorkoutDialog } from './components/modals/ExitWorkoutDialog';
 import { TutorialModal } from './components/modals/TutorialModal';
-import { BilanScreen } from './components/screens/BilanScreen';
-import { BlockReviewScreen } from './components/screens/BlockReviewScreen';
 import { FollowupScreen } from './components/screens/FollowupScreen';
 import { HistoryScreen } from './components/screens/HistoryScreen';
 import { HomeScreen, profileLabels } from './components/screens/HomeScreen';
@@ -53,6 +51,7 @@ import { enregistrerSemaineProgramme, lireSemaineProgramme } from './storage/pro
 import { deleteSession, getActiveSession, listSessions, saveSession } from './storage/sessionRepository';
 import { playTimerChime, timerTitle, vibrateCourt, vibrateTimer } from './workout/alerts';
 import { serieAssiduite } from './workout/assiduite';
+import { restAfter, restoreSessionTimer, timerAfterRest, timerAfterSet } from './workout/intervals';
 import {
   completeSet,
   createRunner,
@@ -64,9 +63,12 @@ import {
   undoLastSet,
 } from './workout/runner';
 import { totalsForWeek } from './workout/summary';
-import { restoreRemainingSeconds } from './workout/timer';
 
 const profileKey = 'coach-active-profile';
+const BilanScreen = lazy(async () => ({ default: (await import('./components/screens/BilanScreen')).BilanScreen }));
+const BlockReviewScreen = lazy(async () => ({
+  default: (await import('./components/screens/BlockReviewScreen')).BlockReviewScreen,
+}));
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -79,14 +81,14 @@ export default function App() {
   });
 
   /**
-   * L'accent de l'application suit le profil actif : lime pour Ottman, lilas
+   * L'accent de l'application suit le profil actif : corail pour Ottman, lilas
    * pastel pour Laura. Tout passe par l'attribut `data-profile` sur <html> et
    * les variables CSS — les composants n'ont rien à savoir du profil.
    * La couleur de la barre système suit aussi, sinon le navigateur garderait
-   * le vert lime au-dessus d'une interface lilas.
+   * le corail au-dessus d'une interface lilas.
    */
   /** Couleur d'affichage du profil actif, choisie dans les réglages. */
-  const [accent, setAccent] = useState<AccentId>(() => (profile ? lireAccent(profile) : 'vert'));
+  const [accent, setAccent] = useState<AccentId>(() => (profile ? lireAccent(profile) : 'corail'));
 
   useEffect(() => {
     const root = document.documentElement;
@@ -228,6 +230,19 @@ export default function App() {
   const persist = (sessionToSave: WorkoutSession) =>
     void withStorageGuard(saveSession(sessionToSave), onStorageFailure, undefined);
 
+  const restoreWorkout = (active: WorkoutSession, day?: WorkoutDay) => {
+    const restored = restoreSessionTimer(active, day);
+    const rest = restored.activeTimer?.kind === 'rest' ? restored.activeTimer.remainingSeconds : 0;
+    setSession(restored);
+    setRestSeconds(rest);
+    setIsResting(rest > 0);
+    if (active.activeTimer?.kind === 'rest' && restored.activeTimer?.kind !== 'rest') persist(restored);
+    if (day) {
+      setSelectedDay(day);
+      setScreen('workout');
+    }
+  };
+
   const refreshHistory = async (id: ProfileId, generation = profileGeneration.current) => {
     const nextHistory = await withStorageGuard(listSessions(id), onStorageFailure, []);
     if (generation !== profileGeneration.current) return;
@@ -274,29 +289,9 @@ export default function App() {
         setSession(null);
         return;
       }
-      const restoredTimer = active.activeTimer
-        ? { ...active.activeTimer, remainingSeconds: restoreRemainingSeconds(active.activeTimer) }
-        : undefined;
-      const restored = restoredTimer ? { ...active, activeTimer: restoredTimer } : active;
-      setSession(restored);
-      if (!active.completedAt) {
-        const prog = getProgram(profile, active.programWeek ?? week, loads, durations);
-        const day = prog.days.find((item) => item.id === active.dayId);
-        if (day) {
-          setSelectedDay(day);
-          setScreen('workout');
-        }
-      }
-      if (restored.activeTimer?.kind === 'rest' && restored.activeTimer.remainingSeconds > 0) {
-        setRestSeconds(restored.activeTimer.remainingSeconds);
-        setIsResting(true);
-      } else {
-        setRestSeconds(0);
-        setIsResting(false);
-      }
-      if (restoredTimer && restoredTimer.remainingSeconds <= 0) {
-        persist({ ...restored, activeTimer: undefined, updatedAt: new Date().toISOString() });
-      }
+      const prog = getProgram(profile, active.programWeek ?? week, loads, durations);
+      const day = prog.days.find((item) => item.id === active.dayId);
+      restoreWorkout(active, day);
     })();
   }, [profile]);
 
@@ -436,17 +431,15 @@ export default function App() {
     void withStorageGuard(saveMeasurement(measurement), onStorageFailure, undefined);
   };
 
-  const chooseProfile = (next: ProfileId) => {
+  const posterOrigin = useRef<DOMRect | null>(null);
+  const chooseProfile = (next: ProfileId, origin: DOMRect) => {
     writeLocalStorage(profileKey, next, onStorageFailure);
-    lancerTransitionVue(
-      () => {
-        setProfile(next);
-        setScreen('home');
-        setSession(null);
-        setExerciseSheetId(null);
-      },
-      { onde: true },
-    );
+    posterOrigin.current = origin;
+    setAccent(lireAccent(next));
+    setProfile(next);
+    setScreen('home');
+    setSession(null);
+    setExerciseSheetId(null);
     // Demande faite ici, depuis un geste : hors geste, le navigateur refuse sans
     // le dire. Sans cette demande, l'origine reste évictable, et les mois
     // d'entraînement ne tiennent qu'à la clémence du navigateur.
@@ -482,24 +475,9 @@ export default function App() {
       setIsResting(false);
       return;
     }
-    const restoredTimer = active.activeTimer
-      ? { ...active.activeTimer, remainingSeconds: restoreRemainingSeconds(active.activeTimer) }
-      : undefined;
-    const restored = restoredTimer ? { ...active, activeTimer: restoredTimer } : active;
-    setSession(restored);
     const program = getProgram(id, active.programWeek ?? week, loads, durations);
     const day = program.days.find((item) => item.id === active.dayId);
-    if (day) {
-      setSelectedDay(day);
-      setScreen('workout');
-    }
-    if (restored.activeTimer?.kind === 'rest' && restored.activeTimer.remainingSeconds > 0) {
-      setRestSeconds(restored.activeTimer.remainingSeconds);
-      setIsResting(true);
-    } else {
-      setRestSeconds(0);
-      setIsResting(false);
-    }
+    restoreWorkout(active, day);
   };
 
   const leaveProfile = () => {
@@ -536,22 +514,11 @@ export default function App() {
     setHistory(targetHistory);
     setExerciseSheetId(null);
     if (active) {
-      const restoredTimer = active.activeTimer
-        ? { ...active.activeTimer, remainingSeconds: restoreRemainingSeconds(active.activeTimer) }
-        : undefined;
-      const restored = restoredTimer ? { ...active, activeTimer: restoredTimer } : active;
-      setSession(restored);
       const targetProgram = getProgram(target, active.programWeek ?? targetWeek, targetLoads, targetDurations);
-      const day = targetProgram.days.find((item) => item.id === restored.dayId);
-      if (day) setSelectedDay(day);
-      if (restored.activeTimer?.kind === 'rest' && restored.activeTimer.remainingSeconds > 0) {
-        setRestSeconds(restored.activeTimer.remainingSeconds);
-        setIsResting(true);
-      } else {
-        setRestSeconds(0);
-        setIsResting(false);
-      }
-      setScreen('workout');
+      restoreWorkout(
+        active,
+        targetProgram.days.find((item) => item.id === active.dayId),
+      );
     } else {
       setSession(null);
       setSelectedDay(null);
@@ -659,20 +626,7 @@ export default function App() {
     );
     const day = sessionProgram.days.find((item) => item.id === session.dayId);
     if (!day) return;
-    const restoredTimer = session.activeTimer
-      ? { ...session.activeTimer, remainingSeconds: restoreRemainingSeconds(session.activeTimer) }
-      : undefined;
-    const currentSession = restoredTimer ? { ...session, activeTimer: restoredTimer } : session;
-    if (currentSession.activeTimer?.kind === 'rest' && currentSession.activeTimer.remainingSeconds > 0) {
-      setRestSeconds(currentSession.activeTimer.remainingSeconds);
-      setIsResting(true);
-    } else {
-      setIsResting(false);
-      setRestSeconds(0);
-    }
-    setSession(currentSession);
-    setSelectedDay(day);
-    setScreen('workout');
+    restoreWorkout(session, day);
   };
 
   const pauseWorkout = () => {
@@ -854,30 +808,14 @@ export default function App() {
       actualDurationSeconds: values.durationSeconds,
       actualLoadKg: values.loadKg,
     });
+    if (updated === session) return;
+    const rest = Math.round(restAfter(exercise, step.setIndex) * restMultiplier);
+    updated.activeTimer = timerAfterSet(updated, selectedDay, rest);
+    setRestSeconds(updated.activeTimer?.kind === 'rest' ? rest : 0);
+    setIsResting(updated.activeTimer?.kind === 'rest');
     setSession(updated);
     await withStorageGuard(saveSession(updated), onStorageFailure, undefined);
     await refreshHistory(profile);
-
-    const rawPrescribedRest = exercise.sets[step.setIndex]?.restSeconds ?? exercise.restAfterSeconds ?? 0;
-    const effectiveRest = Math.round(rawPrescribedRest * restMultiplier);
-
-    if (effectiveRest > 0 && !updated.completedAt) {
-      const withTimer: WorkoutSession = {
-        ...updated,
-        activeTimer: {
-          kind: 'rest',
-          exerciseId: exercise.id,
-          setIndex: step.setIndex,
-          remainingSeconds: effectiveRest,
-          paused: false,
-          updatedAt: new Date().toISOString(),
-        },
-      };
-      setSession(withTimer);
-      await withStorageGuard(saveSession(withTimer), onStorageFailure, undefined);
-      setRestSeconds(effectiveRest);
-      setIsResting(true);
-    }
   };
 
   const markAlternativeUsed = (alternativeExerciseId: string, suggestedLoadKg?: number) => {
@@ -912,11 +850,17 @@ export default function App() {
 
   const handleTimerStateChange = (state: SessionTimerState | null) => {
     if (!session) return;
+    if (!state && session.activeTimer?.kind === 'rest' && selectedDay) {
+      state = timerAfterRest(session, selectedDay) ?? null;
+    }
     const previousRemaining = session.activeTimer?.remainingSeconds ?? 0;
     const isStateTransition =
       !state ||
       session.activeTimer?.paused !== state.paused ||
       session.activeTimer?.kind !== state.kind ||
+      session.activeTimer?.phase !== state.phase ||
+      session.activeTimer?.workSeconds !== state.workSeconds ||
+      (state.kind === 'rest' && state.remainingSeconds !== previousRemaining) ||
       state.remainingSeconds === 0 ||
       (Boolean(session.activeTimer) && state.remainingSeconds > previousRemaining);
 
@@ -1077,6 +1021,20 @@ export default function App() {
       ? getWorkoutExercises(selectedDay, session).find((e) => e.id === alternativeId)
       : null;
 
+  const renderTopBar = (children?: ReactNode) => (
+    <TopBar
+      mode={modeBarre}
+      onBack={handleTopbarBack}
+      backLabel={topbarLabel}
+      isOnline={isOnline}
+      titre={libellesEcran[screen]}
+      initiale={profile === 'laura' ? 'L' : 'O'}
+      onChangerProfil={() => setConfirmSwitchOpen(true)}
+    >
+      {children}
+    </TopBar>
+  );
+
   return (
     <main
       className={`app-shell ${screen === 'workout' ? 'workout-shell' : ''}`}
@@ -1090,15 +1048,7 @@ export default function App() {
       <p className="sr-only" role="status" aria-live="polite">
         {libelleEcran}
       </p>
-      <TopBar
-        mode={modeBarre}
-        onBack={handleTopbarBack}
-        backLabel={topbarLabel}
-        isOnline={isOnline}
-        titre={libellesEcran[screen]}
-        initiale={profile === 'laura' ? 'L' : 'O'}
-        onChangerProfil={() => setConfirmSwitchOpen(true)}
-      />
+      {screen !== 'workout' && renderTopBar()}
 
       {updateReady && screen !== 'workout' && (
         <div className="update-banner" role="status">
@@ -1128,6 +1078,7 @@ export default function App() {
 
       {screen === 'home' && (
         <HomeScreen
+          posterOrigin={posterOrigin}
           profile={profile}
           program={program}
           history={history}
@@ -1146,6 +1097,8 @@ export default function App() {
 
       {screen === 'workout' && selectedDay && session && (
         <WorkoutScreen
+          renderTopBar={renderTopBar}
+          restMultiplier={restMultiplier}
           profile={profile}
           day={selectedDay}
           session={session}
@@ -1155,7 +1108,7 @@ export default function App() {
           /* Seuls les panneaux ouverts dans l'application suspendent le chrono.
              Le passage en arrière-plan, lui, ne l'arrête plus : le temps réel
              continue de s'écouler (voir ExerciseTimer et RestTimer). */
-          timerSuspended={Boolean(tutorialId || alternativeId || exerciseSheetId)}
+          timerSuspended={Boolean(tutorialId || alternativeId || exerciseSheetId || exitPromptOpen || abandonOpen)}
           modalOpen={Boolean(tutorialId || alternativeId || exerciseSheetId)}
           onTimerStateChange={handleTimerStateChange}
           onTimerDone={notifyTimerDone}
@@ -1212,18 +1165,20 @@ export default function App() {
           onAlignProgramWeek={changeProgramWeek}
         />
       )}
-      {screen === 'bilan' && profile && bilanTarget && (
-        <BilanScreen
-          profileId={profile}
-          measurements={measurements}
-          current={bilanTarget}
-          sessions={history}
-          onBack={() => setScreen('followup')}
-        />
-      )}
-      {screen === 'block' && profile && (
-        <BlockReviewScreen profileId={profile} history={history} measurements={measurements} />
-      )}
+      <Suspense fallback={<p role="status">Chargement du bilan…</p>}>
+        {screen === 'bilan' && profile && bilanTarget && (
+          <BilanScreen
+            profileId={profile}
+            measurements={measurements}
+            current={bilanTarget}
+            sessions={history}
+            onBack={() => setScreen('followup')}
+          />
+        )}
+        {screen === 'block' && profile && (
+          <BlockReviewScreen profileId={profile} history={history} measurements={measurements} />
+        )}
+      </Suspense>
 
       {screen === 'settings' && (
         <SettingsScreen

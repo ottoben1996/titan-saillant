@@ -80,17 +80,15 @@
   --accent-laura-ink: #1a1029;
 
   /* Matières.
-     Carte : verre simulé, opaque — aucun flou, le texte garde son contraste.
-     Verre : flou réel, réservé aux barres et aux feuilles. */
+     Les cartes restent lisibles sans flou. Le verre translucide est réservé au
+     chrome flottant et aux états qui doivent rester au-dessus du contenu. */
   --carte-fond: var(--surface-1);
   --carte-fond-2: rgb(255 255 255 / 0.06);
   --carte-lisere: inset 0 0 0 1px var(--line);
-  /* Le verre n'est plus flouté : les barres prennent un fond opaque et un
-     filet. Moins de repaintes, et le contenu qui défile ne transparaît plus. */
-  --verre-teinte: var(--surface-0);
-  --verre-epais-teinte: var(--surface-1);
-  --verre-flou: none;
-  --verre-ombre: inset 0 -1px 0 var(--line);
+  --verre-teinte: rgb(20 23 29 / 0.76);
+  --verre-epais-teinte: rgb(24 28 34 / 0.94);
+  --verre-flou: blur(24px) saturate(135%);
+  --verre-ombre: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 20px 48px rgb(0 0 0 / 0.24);
 
   /* Mouvement court, pour les états (couleur, fond) */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -18,9 +18,9 @@ const repdb = (slug: string, poses: 'start-peak' | 'main'): ExerciseMedia => ({
   ...(poses === 'main'
     ? { main: `${MEDIA_BASE}${slug}-main.webp` }
     : { start: `${MEDIA_BASE}${slug}-start.webp`, peak: `${MEDIA_BASE}${slug}-peak.webp` }),
-  credit: 'Exercise data by RepDB (repdb.co)',
-  source: 'https://exercise-dataset.com/',
-  license: 'Utilisation commerciale dans l’application avec attribution visible.',
+  credit: 'Visuels WorkoutX (workoutxapp.com)',
+  source: 'https://workoutxapp.com',
+  license: 'Visuels fournis par l’API WorkoutX, filigrane d’origine conservé.',
 });
 
 export const exerciseMedia: Readonly<Record<string, ExerciseMedia>> = Object.freeze({

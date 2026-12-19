@@ -52,6 +52,10 @@
 }
 
 /* La barre ne se pose qu'une fois le contenu passé dessous. */
+.workout-shell .topbar::before {
+  bottom: 0;
+}
+
 html[data-replie="true"] .topbar::before {
   opacity: 1;
 }
@@ -98,8 +102,7 @@ html[data-replie="true"] .topbar-titre {
     transform var(--duree-matiere) var(--ressort);
 }
 
-html[data-replie="true"] .large-title h1,
-html[data-replie="true"] .workout-heading h1 {
+html[data-replie="true"] .large-title h1 {
   opacity: 0;
   transform: translateY(-6px);
 }
@@ -440,20 +443,6 @@ html[data-perf="bas"] .topbar::before {
 
 .bottom-nav button.active .bottom-nav-icone {
   background: transparent;
-}
-
-/* ------------------------------------------- ambiance OLED réactive (0 loop) */
-
-html[data-ambiance="repos"] body::before {
-  background:
-    radial-gradient(58rem 38rem at 50% 0%, rgb(var(--rest-rgb) / 0.16), transparent 62%),
-    radial-gradient(36rem 28rem at 100% 35%, rgb(var(--accent-rgb) / 0.06), transparent 65%), var(--surface-0);
-}
-
-html[data-ambiance="complet"] body::before {
-  background:
-    radial-gradient(64rem 44rem at 20% 0%, rgb(var(--accent-rgb) / 0.22), transparent 62%),
-    radial-gradient(44rem 34rem at 95% 25%, rgb(var(--accent-rgb) / 0.11), transparent 65%), var(--surface-0);
 }
 
 /* Reflet spéculaire supérieur 1 px sur les cartes phares : profondeur OLED sobre. */

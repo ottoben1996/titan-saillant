@@ -48,6 +48,11 @@ export const Anatomie = (p: IconProps) => (
 );
 export const ArrowLeft = (p: IconProps) => <Icon {...p}>M19 12H5m7 7-7-7 7-7</Icon>;
 export const ArrowRight = (p: IconProps) => <Icon {...p}>M5 12h14m-7-7 7 7-7 7</Icon>;
+export const Lock = (p: IconProps) => (
+  <Icon {...p}>M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM7 10V7a5 5 0 0 1 10 0v3M12 14v3</Icon>
+);
+export const Expand = (p: IconProps) => <Icon {...p}>M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5</Icon>;
+export const Shrink = (p: IconProps) => <Icon {...p}>M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5</Icon>;
 export const ArrowUpRight = (p: IconProps) => <Icon {...p}>M7 17 17 7M8 7h9v9</Icon>;
 export const Barbell = (p: IconProps) => <Icon {...p}>M6 9v6m12-6v6M3 10v4m18-4v4M6 12h12M3 12h3m12 0h3</Icon>;
 export const Bolt = (p: IconProps) => <Icon {...p}>m13 2-9 12h7l-1 8 9-12h-7l1-8Z</Icon>;

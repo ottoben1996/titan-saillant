@@ -8,7 +8,7 @@ afterEach(() => {
 
 describe('couleur choisie', () => {
   it('démarre sur la couleur du profil quand rien n’a été choisi', () => {
-    expect(lireAccent('ottman')).toBe('vert');
+    expect(lireAccent('ottman')).toBe('corail');
     expect(lireAccent('laura')).toBe('rose');
   });
 
@@ -26,7 +26,7 @@ describe('couleur choisie', () => {
 
   it('ignore une valeur abîmée et revient à la couleur du profil', () => {
     localStorage.setItem('coach-accent-ottman', 'fuchsia');
-    expect(lireAccent('ottman')).toBe('vert');
+    expect(lireAccent('ottman')).toBe('corail');
   });
 
   it('reste utilisable si le stockage refuse d’écrire ou de lire', () => {

@@ -5,15 +5,15 @@ import { accentDe, accentIds, accentParDefaut, accents, contraste, estAccent } f
 const FOND = '#08090B';
 
 describe('couleurs proposées', () => {
-  it('en propose cinq, lime, lilas, azur, ambre et menthe', () => {
-    expect(accents).toHaveLength(5);
-    expect(accentIds).toEqual(['vert', 'rose', 'bleu', 'ambre', 'turquoise']);
-    expect(accents.map((accent) => accent.label)).toEqual(['Lime', 'Lilas', 'Azur', 'Ambre', 'Menthe']);
+  it('en propose six, lime, lilas, azur, ambre, menthe et corail', () => {
+    expect(accents).toHaveLength(6);
+    expect(accentIds).toEqual(['vert', 'rose', 'bleu', 'ambre', 'turquoise', 'corail']);
+    expect(accents.map((accent) => accent.label)).toEqual(['Lime', 'Lilas', 'Azur', 'Ambre', 'Menthe', 'Corail']);
   });
 
   it('chacune est unique', () => {
-    expect(new Set(accents.map((accent) => accent.id)).size).toBe(5);
-    expect(new Set(accents.map((accent) => accent.accent)).size).toBe(5);
+    expect(new Set(accents.map((accent) => accent.id)).size).toBe(6);
+    expect(new Set(accents.map((accent) => accent.accent)).size).toBe(6);
   });
 
   it('garde le texte lisible sur la couleur : seuil AAA de 7:1 dépassé', () => {
@@ -27,17 +27,17 @@ describe('couleurs proposées', () => {
     }
   });
 
-  it('démarre sur le vert pour Ottman et le rose pour Laura', () => {
-    expect(accentDe(undefined, 'ottman').id).toBe('vert');
+  it('démarre sur le corail pour Ottman et le lilas pour Laura', () => {
+    expect(accentDe(undefined, 'ottman').id).toBe('corail');
     expect(accentDe(undefined, 'laura').id).toBe('rose');
-    expect(accentParDefaut).toEqual({ ottman: 'vert', laura: 'rose' });
+    expect(accentParDefaut).toEqual({ ottman: 'corail', laura: 'rose' });
   });
 
   it('retombe sur la couleur du profil si le choix est inconnu', () => {
     expect(accentDe('bleu', 'laura').id).toBe('bleu');
     // Une valeur abîmée dans le stockage ne doit pas casser l'affichage.
     expect(accentDe('fuchsia' as never, 'laura').id).toBe('rose');
-    expect(accentDe(undefined, 'ottman').accent).toBe('#A8F04A');
+    expect(accentDe(undefined, 'ottman').accent).toBe('#FF795B');
   });
 
   it('reconnaît ses propres identifiants, et rien d’autre', () => {

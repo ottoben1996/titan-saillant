@@ -2,11 +2,13 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
   // GitHub Pages sert le site sous /<depot>/. Le build doit donc produire ces
   // chemins par défaut ; le serveur local reste, lui, servi depuis la racine.
+  // La coque Android (WebViewAssetLoader) sert les fichiers depuis la racine de
+  // l'APK : un build `--mode apk` écrit donc des chemins absolus sans préfixe.
   // VITE_BASE garde la possibilité de cibler explicitement un autre hébergement.
-  base: process.env.VITE_BASE ?? (command === 'build' ? '/titan-saillant/' : '/'),
+  base: process.env.VITE_BASE ?? (command === 'build' ? (mode === 'apk' ? '/' : '/titan-saillant/') : '/'),
   // Version injectée au build : affichée dans Réglages pour vérifier d'un coup
   // d'œil quelle version tourne réellement sur l'appareil.
   define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },

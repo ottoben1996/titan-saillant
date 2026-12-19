@@ -11,6 +11,7 @@ import {
 import { type CountdownController, createCountdown } from '../../workout/timer';
 import { getTimerAnnouncement } from '../../workout/timerAnnouncements';
 import { Pause, Play, X } from '../ui/Icons';
+import { type CircuitInfo, CircuitProgress, TimerDial } from './CircuitDial';
 
 export const formatDuration = (seconds: number) =>
   `${Math.floor(seconds / 60)
@@ -20,6 +21,8 @@ export const formatDuration = (seconds: number) =>
     .padStart(2, '0')}`;
 
 interface RestTimerProps {
+  circuit?: CircuitInfo;
+  target?: string;
   exerciseId: string;
   setIndex: number;
   seconds: number;
@@ -34,6 +37,8 @@ interface RestTimerProps {
 }
 
 export function RestTimer({
+  circuit,
+  target,
   exerciseId,
   setIndex,
   seconds,
@@ -93,15 +98,12 @@ export function RestTimer({
     });
   };
 
-  useEffect(() => {
+  const startRest = (start: number, total: number, initialPaused: boolean) => {
     controller.current?.cancel();
     lastPublishedRef.current = null;
     lastPausedRef.current = null;
-    const duree = secondsRef.current;
-    const start = initialState?.remainingSeconds ?? duree;
-    const initialPaused = initialState?.paused ?? false;
     setRemaining(start);
-    setTotalDuration(Math.max(duree, start));
+    setTotalDuration(total);
     setPaused(initialPaused);
 
     const timer = createCountdown(
@@ -109,7 +111,7 @@ export function RestTimer({
       (value) => {
         setRemaining(value);
         // Sauvegarde périodique (toutes les 15s ou <= 5s) pour découpler le root React
-        if (value === 0 || value <= 5 || value % 15 === 0) {
+        if (value > 0 && value !== start && (value <= 5 || value % 15 === 0)) {
           publish(value, false);
         }
       },
@@ -122,17 +124,19 @@ export function RestTimer({
     );
 
     controller.current = timer;
-    if (initialPaused) {
-      timer.pause();
-    } else {
-      publish(start, false);
-    }
+    if (initialPaused) timer.pause();
+    publish(start, initialPaused);
+  };
 
-    return () => timer.cancel();
+  useEffect(() => {
+    const start = initialState?.remainingSeconds ?? secondsRef.current;
+    startRest(start, Math.max(secondsRef.current, start), initialState?.paused ?? false);
+    // Un ajout ou retrait de temps remplace le contrôleur initial.
+    return () => controller.current?.cancel();
     // Dépendances volontairement réduites : voir `secondsRef` plus haut. La durée
     // ne doit relancer le décompte que si l'étape change, jamais parce que
     // l'application a republié le restant.
-  }, [initialState?.exerciseId, initialState?.setIndex]);
+  }, [exerciseId, setIndex]);
 
   useEffect(() => {
     if (!controller.current) return;
@@ -172,71 +176,20 @@ export function RestTimer({
     triggerHaptic(25);
     playStepTick();
     const next = applyRestPreset({ remainingSeconds: remaining, totalSeconds: totalDuration }, preset);
-    setRemaining(next.remainingSeconds);
-    setTotalDuration(next.totalSeconds);
-    controller.current?.cancel();
-    lastPublishedRef.current = null;
-    const timer = createCountdown(
-      next.remainingSeconds,
-      (value) => {
-        setRemaining(value);
-        if (value === 0 || value <= 5 || value % 15 === 0) {
-          publish(value, false);
-        }
-      },
-      () => {
-        setRemaining(0);
-        setPaused(false);
-        onStateChangeRef.current(null);
-        onDone(false);
-      },
-    );
-    controller.current = timer;
-    if (paused) {
-      timer.pause();
-      publish(next.remainingSeconds, true);
-    } else {
-      publish(next.remainingSeconds, false);
-    }
+    startRest(next.remainingSeconds, next.totalSeconds, paused);
   };
 
   const handleAdjustSeconds = (delta: number) => {
     triggerHaptic(25);
     playStepTick();
-    const wasPaused = paused;
     const nextRemaining = Math.max(0, remaining + delta);
-    const nextTotal = Math.max(totalDuration, nextRemaining);
-    controller.current?.cancel();
-    setRemaining(nextRemaining);
-    setTotalDuration(nextTotal);
-    setPaused(false);
     if (nextRemaining === 0) {
+      controller.current?.cancel();
       onStateChangeRef.current(null);
       onDone(true);
       return;
     }
-    const timer = createCountdown(
-      nextRemaining,
-      (value) => {
-        setRemaining(value);
-        if (value === 0 || value <= 5 || value % 15 === 0) {
-          publish(value, false);
-        }
-      },
-      () => {
-        setRemaining(0);
-        setPaused(false);
-        onStateChangeRef.current(null);
-        onDone(false);
-      },
-    );
-    controller.current = timer;
-    if (wasPaused) {
-      timer.pause();
-      publish(nextRemaining, true);
-    } else {
-      publish(nextRemaining, false);
-    }
+    startRest(nextRemaining, Math.max(totalDuration, nextRemaining), paused);
   };
 
   const handleSkip = () => {
@@ -309,37 +262,53 @@ export function RestTimer({
   }, [remaining, progressTotal, discreteRatio, paused, suspended]);
 
   const strokeDashoffset = circumference * (1 - smoothRatio);
-  const headAngle = smoothRatio * 2 * Math.PI;
-  const headX = 60 + radius * Math.cos(headAngle);
-  const headY = 60 + radius * Math.sin(headAngle);
+  // Le cercle est tracé depuis 12 h (rotation -90°) et son centre est (116, 116) :
+  // la tête de l'arc doit suivre ce même repère, sinon le point se détache de l'anneau.
+  const headAngle = smoothRatio * 2 * Math.PI - Math.PI / 2;
+  const headX = 116 + radius * Math.cos(headAngle);
+  const headY = 116 + radius * Math.sin(headAngle);
   const isAlert = remaining <= 5 && remaining > 0;
 
   return (
-    <div className="rest-card">
+    <div className={circuit ? 'exercise-timer' : 'rest-card'} data-phase="rest">
       <span className="sr-only" role="status" aria-live="polite">
-        {getTimerAnnouncement(remaining) ?? ''}
+        {circuit && remaining === totalDuration
+          ? `Repos · ${remaining} secondes`
+          : (getTimerAnnouncement(remaining) ?? '')}
       </span>
-      <div className={`rest-orbit-svg-container ${isAlert ? 'rest-circle-alert' : ''}`}>
-        <svg className="rest-circle-svg" viewBox="0 0 232 232" aria-hidden="true">
-          <circle className="rest-circle-bg" cx="116" cy="116" r={radius} />
-          <circle
-            className="rest-circle-progress"
-            cx="116"
-            cy="116"
-            r={radius}
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-          />
-          {smoothRatio > 0.01 && <circle className="orbit-head-dot" cx={headX} cy={headY} r="4.5" />}
-        </svg>
-        <div className="rest-orbit-content">
-          <strong>{formatDuration(remaining)}</strong>
-          <span>{paused ? 'en pause' : 'avant la série suivante'}</span>
+      {circuit ? (
+        <>
+          <CircuitProgress {...circuit} />
+          <TimerDial progress={smoothRatio}>
+            <span className="eyebrow">{isAlert && !paused ? 'Prépare-toi' : 'Repos'}</span>
+            <strong key={isAlert ? remaining : 'rest'}>{formatDuration(remaining)}</strong>
+            <small>{paused ? 'En pause' : target}</small>
+          </TimerDial>
+        </>
+      ) : (
+        <div className={`rest-orbit-svg-container ${isAlert ? 'rest-circle-alert' : ''}`}>
+          <svg className="rest-circle-svg" viewBox="0 0 232 232" aria-hidden="true">
+            <circle className="rest-circle-bg" cx="116" cy="116" r={radius} />
+            <circle
+              className="rest-circle-progress"
+              cx="116"
+              cy="116"
+              r={radius}
+              transform="rotate(-90 116 116)"
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeDashoffset}
+            />
+            {smoothRatio > 0.01 && <circle className="orbit-head-dot" cx={headX} cy={headY} r="4.5" />}
+          </svg>
+          <div className="rest-orbit-content">
+            <strong>{formatDuration(remaining)}</strong>
+            <span>{paused ? 'en pause' : 'avant la série suivante'}</span>
+          </div>
         </div>
-      </div>
-      <p>Récupère vraiment. La prochaine série sera plus solide.</p>
+      )}
+      {!circuit && <p>Récupère vraiment. La prochaine série sera plus solide.</p>}
       <div className="rest-actions">
-        <button type="button" className="rest-skip-button" onClick={handleSkip}>
+        <button type="button" className="rest-skip-button" onClick={handleSkip} disabled={suspended}>
           <X size={18} /> Passer le repos
         </button>
         <button type="button" onClick={toggle} disabled={suspended} aria-label={paused ? 'Reprendre' : 'Pause'}>
