@@ -18,6 +18,7 @@ import {
   totalsForWeek,
   workoutDayLabel,
 } from '../../workout/summary';
+import { LoadRanks } from '../LoadRanks';
 import { SetCorrectionTimeline } from '../SetCorrectionTimeline';
 import { ArrowRight, Bolt, Check, Clock, Share, Trophy } from '../ui/Icons';
 import { NombreAnime } from '../ui/NombreAnime';
@@ -223,6 +224,7 @@ export function CompletionFeedback({
         </span>
       </div>
 
+      <LoadRanks profile={session.profileId} current={session} history={history} />
       {/* Records personnels battus pendant cette séance */}
       {records.length > 0 && (
         <aside

@@ -22,6 +22,7 @@ import {
   volumeTrendPoints,
   weeklyComparison,
 } from '../../workout/summary';
+import { LoadRanks } from '../LoadRanks';
 import { ArrowRight, Bolt, ChartLine, ChevronRight, TrendDown, TrendUp, Warning } from '../ui/Icons';
 import { type MuscleId, MuscleMap } from '../ui/MuscleMap';
 import { type ProgressScreen, ProgressTabs, SegmentedControl, type SegmentedOption } from '../ui/SegmentedControl';
@@ -373,10 +374,11 @@ export function ProgressionScreen({
         <ChevronRight size={18} />
       </button>
 
+      <LoadRanks key={profile} profile={profile} history={history} />
       {view.completed.length === 0 ? (
         <div className="empty-state">
           <ChartLine size={34} />
-          <h2>Aucune donnée de progression</h2>
+          <h2>Aucune séance terminée</h2>
           <p>Termine une première séance pour voir apparaître tes repères et ta tendance de volume.</p>
           <p className="muted-copy">Lance une séance depuis l’onglet Aujourd’hui.</p>
         </div>

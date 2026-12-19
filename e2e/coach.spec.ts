@@ -1,8 +1,46 @@
 import { expect, test } from '@playwright/test';
-import { ouvrirProfil } from './helpers';
+import { allerA, ouvrirProfil } from './helpers';
 
 test.describe('Séance au téléphone', () => {
   test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+
+  test('le rang de Laura suit la charge validée et reste sur son profil', async ({ page }) => {
+    await ouvrirProfil(page, 'Laura');
+    await page.locator('.hero-card .primary-button').tap();
+    await page.getByRole('button', { name: 'Passer l’ajustement' }).tap();
+    await page.locator('.workout-progress').tap();
+    await page.locator('button.session-plan-item').filter({ hasText: 'Tirage horizontal' }).tap();
+    const preview = page.locator('.rank-preview');
+    await expect(preview).toContainText('Argent');
+    const charge = page.getByLabel('Charge (kg)', { exact: true });
+    await charge.fill('32,5');
+    await expect(preview.locator('b')).toHaveText('Or');
+    await expect(preview).not.toContainText('Acquis');
+    await page.getByRole('button', { name: 'Valider la série' }).tap();
+    await page.locator('.rest-skip-button').tap();
+    await charge.fill('25');
+    await expect(preview).toContainText('Acquis · Or');
+    await expect(preview).toContainText('Platine à 40 kg');
+    await page.getByRole('button', { name: /quitter la séance/i }).tap();
+    await page.getByRole('button', { name: /mettre en pause/i }).tap();
+    await allerA(page, 'Progrès');
+    const ranks = page.getByRole('button', { name: /Rangs par exercice/ });
+    await ranks.tap();
+    const sheet = page.getByRole('dialog', { name: 'Rangs par exercice' });
+    const tirage = sheet.getByRole('button', { name: /Tirage horizontal/ });
+    await expect(tirage).toContainText('32,5 kg');
+    await expect(tirage).toContainText('Or');
+    await expect(sheet).toContainText('7,5 kg avant le rang Platine');
+    await sheet.locator('.sheet-close-btn').tap();
+    await allerA(page, 'Profil');
+    await page.getByText('Changer de profil', { exact: true }).tap();
+    await page.locator('.poster-ottman').tap();
+    await allerA(page, 'Progrès');
+    await ranks.tap();
+    await expect(tirage).toContainText('Non classé');
+    await tirage.tap();
+    await expect(sheet.locator('.rank-detail')).toContainText('65 kg');
+  });
 
   test('Cardio / Renfo passe du repos au swing puis au tour suivant sans appui', async ({ page }) => {
     await page.clock.install();
@@ -23,7 +61,9 @@ test.describe('Séance au téléphone', () => {
     await page.clock.fastForward(35000);
     await expect(timer).toHaveAttribute('data-phase', 'rest');
     await expect(timer).toContainText('Tour 2 / 3');
-    await page.clock.fastForward(25000);
+    // Attendre le premier battement du nouveau repos avant d'avancer l'horloge.
+    await expect(timer).toContainText('00:24');
+    await page.clock.fastForward(24000);
     await expect(page.getByRole('heading', { name: 'Pompes' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Valider la série' })).toBeVisible();
   });

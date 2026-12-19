@@ -105,6 +105,7 @@ const cardioExercise = (
   loadLabel: string,
   restSeconds: number | undefined,
   circuitId: string,
+  loadKg?: number,
 ) =>
   exercise({
     id,
@@ -112,7 +113,7 @@ const cardioExercise = (
     kind: seconds === undefined ? 'strength' : 'timed',
     circuitId,
     restAfterSeconds: restSeconds,
-    sets: Array.from({ length: 3 }, () => ({ repetitions, durationSeconds: seconds, loadLabel, restSeconds })),
+    sets: Array.from({ length: 3 }, () => ({ repetitions, durationSeconds: seconds, loadLabel, restSeconds, loadKg })),
   });
 
 function plan(
@@ -237,6 +238,7 @@ function plan(
       '8 kg',
       laura ? 20 : 25,
       'renfo-upper',
+      8,
     ),
     cardioExercise(
       'abdos-croises-pdf',

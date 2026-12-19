@@ -22,6 +22,7 @@ const loggedSetSchema = z.object({
   actualRepetitions: nombreNonNegatifOptionnel,
   actualDurationSeconds: nombreNonNegatifOptionnel,
   actualLoadKg: nombreNonNegatifOptionnel,
+  alternative: z.boolean().optional(),
 });
 
 const sessionSchema = z

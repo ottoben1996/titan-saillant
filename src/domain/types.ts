@@ -90,6 +90,8 @@ export interface LoggedSet {
   actualRepetitions?: number;
   actualDurationSeconds?: number;
   actualLoadKg?: number;
+  /** Une variante peut avoir une charge incomparable à la machine du programme. */
+  alternative?: boolean;
   completedAt: string;
 }
 

@@ -134,6 +134,7 @@ export function completeSet(
   const next = structuredClone(session) as WorkoutSession;
   next.loggedSets.push({
     ...actual,
+    alternative: session.alternativesUsed?.includes(actual.exerciseId) ?? false,
     setId: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     completedAt: new Date().toISOString(),
   });

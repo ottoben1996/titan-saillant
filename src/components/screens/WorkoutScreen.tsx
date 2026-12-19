@@ -13,6 +13,7 @@ import { estReporte, getNextStep, getWorkoutExercises, getWorkoutSteps } from '.
 import { parseSafeFloat, parseSafeInt } from '../../workout/sanitizer';
 import { formatLoadKg } from '../../workout/summary';
 import { generateWarmupRamp } from '../../workout/warmupRamp';
+import { LoadRanks } from '../LoadRanks';
 import { ImpossibleSheet } from '../modals/ImpossibleSheet';
 import { SessionPlanSheet } from '../modals/SessionPlanSheet';
 import { CircuitProgress } from '../timers/CircuitDial';
@@ -432,7 +433,12 @@ export function WorkoutScreen({
   const target = prescription?.durationSeconds
     ? `${workSeconds} s d’effort`
     : `${prescription?.repetitions} répétitions`;
-  const equipment = prescription?.loadLabel === 'PDC' ? 'Poids du corps' : prescription?.loadLabel;
+  const equipment =
+    exercise?.circuitId && prescription?.loadKg
+      ? `${formatLoadKg(loadDirty ? parseSafeFloat(load, prescription.loadKg) : prescription.loadKg)} kg`
+      : prescription?.loadLabel === 'PDC'
+        ? 'Poids du corps'
+        : prescription?.loadLabel;
   const scheduledRest = exercise && Math.round(restAfter(exercise, step.setIndex ?? 0) * restMultiplier);
   const circuitRunning = circuit && prescription?.durationSeconds && tempo?.started && !tempo.paused && !tempoReady;
   const autoAdvance = Boolean(
@@ -1060,6 +1066,14 @@ export function WorkoutScreen({
                         +{etiquettePalier(paliers.grand)}
                       </button>
                     </div>
+                    {!isAlternativeActive && prescription.phase !== 'warmup' && (
+                      <LoadRanks
+                        profile={session.profileId}
+                        history={history}
+                        current={session}
+                        preview={{ id: exercise.id, kg: currentLoadVal }}
+                      />
+                    )}
                   </div>
                 )}
               </div>

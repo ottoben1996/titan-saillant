@@ -2135,6 +2135,8 @@ input:focus-visible {
 }
 
 .warmup-ramp-toggle small {
+  white-space: nowrap;
+  flex: none;
   color: #8da195;
   font-size: var(--fs-2);
 }
