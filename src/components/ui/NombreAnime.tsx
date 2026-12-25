@@ -29,7 +29,7 @@ export function NombreAnime({ valeur, decimals = 1, minDecimals = 0, suffixe }: 
   const nombre = Number.isFinite(valeur) ? valeur : 0;
   const texte = `${formatNombre(nombre, decimals)}${suffixe ? ` ${suffixe}` : ''}`;
 
-  if (!supporteCustomElement()) return <span>{texte}</span>;
+  if (!supporteCustomElement() || document.documentElement.hasAttribute('data-still')) return <span>{texte}</span>;
 
   return (
     <NumberFlow

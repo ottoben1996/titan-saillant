@@ -177,7 +177,9 @@ function completedSession(profileId: 'ottman' | 'laura', dayId: string): Workout
 
 /* ------------------------------------------------------------- cycle de vie -- */
 
-beforeEach(() => {
+beforeEach(async () => {
+  // Le module de séance est chargé à la demande. Laisser Vite le charger avant de figer les chronos.
+  await import('./screens/WorkoutScreen');
   vi.useFakeTimers({ toFake: [...FAKED_TIMERS] });
 });
 
@@ -597,7 +599,9 @@ describe('Parcours complet d’une séance (intégration, interface pilotée)', 
     expect(screen.getByRole('heading', { level: 1, name: 'Aujourd’hui' })).toBeInTheDocument();
     expect(screen.getByText(/bilan enregistré/i)).toBeInTheDocument();
     // Le créneau terminé reste visible dans la liste des séances.
-    expect(screen.getByRole('button', { name: /full body — spé upper — terminée/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /full body — spé upper .*mouvements .*min terminée/i }),
+    ).toBeInTheDocument();
 
     await openHistory();
     expect(screen.getByText('Full body — Spé upper')).toBeInTheDocument();
@@ -775,7 +779,9 @@ describe('Parcours complet d’une séance (intégration, interface pilotée)', 
     expect(within(feuille).getByText(/· Plus tard/)).toBeInTheDocument();
 
     // Un appui dessus, et on y est — sans attendre que l'ordre le ramène.
-    fireEvent.click(within(feuille).getByRole('button', { name: `Aller à ${premier.name}` }));
+    fireEvent.click(
+      within(feuille).getByRole('button', { name: (name) => name.includes('Aller à') && name.includes(premier.name) }),
+    );
     await flush();
 
     expect(screen.queryByRole('dialog')).toBeNull();

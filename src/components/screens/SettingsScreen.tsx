@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { type AccentId, accents } from '../../domain/palettes';
 import type { ProfileId } from '../../domain/types';
+import type { ProgramEdition } from '../../storage/programSelection';
+import { openView } from '../../performance/phone';
 import { importProfileData, type ResumeSauvegarde, resumerSauvegarde } from '../../storage/backup';
 import { telechargerCalendrierSuivi, telechargerSauvegarde } from '../../storage/backupFile';
 import { debutDePause, mettreEnPause, reprendreCycle } from '../../storage/cyclePause';
@@ -45,6 +47,8 @@ interface SettingsScreenProps {
   onEnableNotifications: () => void;
   /** Force la vérification d'une nouvelle version (service worker). */
   onCheckUpdate: () => void;
+  programEdition?: ProgramEdition;
+  onProgramEditionChange?: (edition: ProgramEdition) => void;
 }
 
 /** Version réellement embarquée dans cette copie de l'application. */
@@ -84,6 +88,8 @@ export function SettingsScreen({
   notificationPermission,
   onEnableNotifications,
   onCheckUpdate,
+  programEdition,
+  onProgramEditionChange,
 }: SettingsScreenProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
@@ -198,6 +204,7 @@ export function SettingsScreen({
     setEraseWord('');
   };
 
+  const apk = import.meta.env.MODE === 'apk';
   const statusLabel = (ok: boolean, ready: string, pending: string) => (ok ? ready : pending);
 
   return (
@@ -247,6 +254,39 @@ export function SettingsScreen({
       )}
 
       {/* -------------------------------------------------- cycle en pause --- */}
+      <section className="settings-section">
+        <h2 className="settings-title">Programme d’entraînement</h2>
+        <div className="settings-list">
+          <label className="settings-field">
+            <span>Version pour {profileLabels[profile]}</span>
+            <select
+              aria-label="Programme d’entraînement"
+              value={programEdition ?? 1}
+              onChange={(event) => onProgramEditionChange?.(Number(event.target.value) as ProgramEdition)}
+            >
+              <option value="1">Programme 1 · actuel</option>
+              <option value="3">Programme 3 · PDF importé</option>
+            </select>
+            <small>Les séances déjà enregistrées restent inchangées.</small>
+          </label>
+        </div>
+      </section>
+      <section className="settings-section">
+        <h2 className="settings-title">Titan Performance</h2>
+        <div className="settings-list">
+          {(
+            [
+              ['options', 'En salle et sauvegarde automatique'],
+              ['photos', 'Photos avant et après'],
+            ] as const
+          ).map(([view, label]) => (
+            <button type="button" className="toggle-row" key={view} onClick={() => openView(view)}>
+              {label}
+              <span aria-hidden="true">→</span>
+            </button>
+          ))}
+        </div>
+      </section>
       <section className="settings-section">
         <h2 className="settings-title">Mon cycle</h2>
         <div className="settings-list">
@@ -435,8 +475,8 @@ export function SettingsScreen({
             </div>
             <p className="danger-lead">
               Cette action supprime le profil de <strong>{profileLabels[profile]}</strong> et{' '}
-              <strong>{describeSessions(counts)}</strong>. Aucune récupération n’est possible : pense à exporter une
-              sauvegarde avant de continuer.
+              <strong>{describeSessions(counts)}</strong>. Les photos de ce profil seront aussi supprimées. Les
+              sauvegardes déjà exportées resteront dans leur dossier, sans les photos.
             </p>
             <label className="danger-word">
               <span>Écris « {ERASE_WORD} » pour confirmer</span>
@@ -494,7 +534,6 @@ export function SettingsScreen({
               <p className="eyebrow">Prêt pour la salle</p>
               <h3>État de l’application</h3>
             </div>
-            <span>{isOnline ? 'Connecté' : 'Hors ligne'}</span>
           </div>
           <div className="diagnostic-list">
             <div>
@@ -503,8 +542,8 @@ export function SettingsScreen({
             </div>
             <div>
               <span>Mode hors ligne</span>
-              <strong className={offlineReady || serviceWorkerReady ? 'ok' : 'warning'}>
-                {statusLabel(offlineReady || serviceWorkerReady, 'Prêt', 'Préparation…')}
+              <strong className={apk || offlineReady || serviceWorkerReady ? 'ok' : 'warning'}>
+                {statusLabel(apk || offlineReady || serviceWorkerReady, 'Prêt', 'Préparation…')}
               </strong>
             </div>
             <div>
@@ -513,33 +552,40 @@ export function SettingsScreen({
                 {typeof indexedDB === 'undefined' ? 'Indisponibles' : persistanceAffichee.texte}
               </strong>
             </div>
-            <div>
-              <span>Alertes de minuteur</span>
-              <strong
-                className={
-                  notificationPermission === 'granted' ? 'ok' : notificationPermission === 'denied' ? 'warning' : ''
-                }
-              >
-                {notificationPermission === 'unsupported'
-                  ? 'Non disponibles'
-                  : notificationPermission === 'granted'
-                    ? 'Activées'
-                    : notificationPermission === 'denied'
-                      ? 'Bloquées'
-                      : 'À activer'}
-              </strong>
-            </div>
+            {!apk && (
+              <div>
+                <span>Alertes de minuteur</span>
+                <strong
+                  className={
+                    notificationPermission === 'granted' ? 'ok' : notificationPermission === 'denied' ? 'warning' : ''
+                  }
+                >
+                  {notificationPermission === 'unsupported'
+                    ? 'Non disponibles'
+                    : notificationPermission === 'granted'
+                      ? 'Activées'
+                      : notificationPermission === 'denied'
+                        ? 'Bloquées'
+                        : 'À activer'}
+                </strong>
+              </div>
+            )}
             <div>
               <span>Version</span>
-              <strong className="ok">{buildLabel()}</strong>
+              <strong className="ok">
+                {import.meta.env.MODE === 'apk' && '6.0.0 · '}
+                {buildLabel()}
+              </strong>
             </div>
           </div>
 
           {/* Une mise à jour peut être vérifiée à la demande : plus besoin
               d'attendre la vérification automatique au retour au premier plan. */}
-          <button type="button" className="secondary-button full update-check-btn" onClick={onCheckUpdate}>
-            Rechercher une mise à jour
-          </button>
+          {!apk && (
+            <button type="button" className="secondary-button full update-check-btn" onClick={onCheckUpdate}>
+              Rechercher une mise à jour
+            </button>
+          )}
 
           {/* Sans serveur, une erreur attrapée était montrée puis oubliée :
               aucune trace, donc aucun diagnostic possible après coup. */}
@@ -585,12 +631,12 @@ export function SettingsScreen({
             )}
           </div>
 
-          {notificationPermission === 'default' && (
+          {!apk && notificationPermission === 'default' && (
             <button className="secondary-button full" onClick={onEnableNotifications} type="button">
               <Timer size={18} /> Activer les alertes système
             </button>
           )}
-          {installAvailable && (
+          {!apk && installAvailable && (
             <button className="primary-button full" onClick={onInstall} type="button">
               <DownloadSimple size={18} /> Installer Coach sur cet appareil
             </button>
@@ -598,7 +644,7 @@ export function SettingsScreen({
         </div>
       </section>
 
-      <p className="settings-footnote">Coach hors ligne · tes données restent dans le navigateur de cet appareil.</p>
+      <p className="settings-footnote">Coach hors ligne · tes données restent sur cet appareil.</p>
       <p className="settings-footnote">
         Illustrations d’exercices :{' '}
         <a href="https://repdb.co" target="_blank" rel="noreferrer">

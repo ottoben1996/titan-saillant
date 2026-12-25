@@ -21,7 +21,8 @@ export function suivreOrigineGeste(): void {
 
 function animationsCoupeees(): boolean {
   if (typeof window === 'undefined') return true;
-  if (document.documentElement.dataset.perf === 'bas') return true;
+  if (document.documentElement.hasAttribute('data-still') || document.documentElement.dataset.perf === 'bas')
+    return true;
   if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return true;
   }

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 const tokens = readFileSync('src/styles/tokens.css', 'utf8');
 const root = readFileSync('src/styles.css', 'utf8');
 const mobile = readFileSync('src/styles/mobile.css', 'utf8');
+const mobilePriority = readFileSync('src/styles/mobile-priority.css', 'utf8');
 const matiere = readFileSync('src/styles/matiere.css', 'utf8');
 const workout = readFileSync('src/styles/workout.css', 'utf8');
 
@@ -13,6 +14,7 @@ describe('système responsive premium', () => {
     expect(tokens).toMatch(/--measure-wide:\s*72rem/);
     expect(tokens).toMatch(/--fs-12:\s*2\.5rem/);
     expect(tokens).toMatch(/--sp-14:\s*48px/);
+    expect(tokens).toMatch(/--touch-target:\s*48px/);
   });
 
   it('ne remet pas la validation en position statique', () => {
@@ -31,5 +33,19 @@ describe('système responsive premium', () => {
     expect(fallback).toContain('.topbar::before');
     expect(fallback).toContain('.bottom-nav');
     expect(fallback).toContain('background: var(--surface-1)');
+  });
+
+  it('protège les cibles téléphone et la barre basse', () => {
+    expect(mobilePriority).toContain('min-height: var(--touch-target)');
+    expect(mobilePriority).toContain('background: var(--surface-1)');
+    expect(mobilePriority).toContain('scroll-padding-bottom: var(--nav-clearance)');
+    expect(mobilePriority).toContain('padding-bottom: var(--nav-clearance)');
+    expect(mobilePriority).toContain('var(--safe-bottom)');
+  });
+
+  it('garde la semaine visible pendant le défilement du programme', () => {
+    const programme = readFileSync('src/styles/program-phone.css', 'utf8');
+    expect(programme).toMatch(/\.phone-week\s*\{[^}]*position:\s*sticky/);
+    expect(programme).toContain('env(safe-area-inset-top)');
   });
 });

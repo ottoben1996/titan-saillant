@@ -1,0 +1,127 @@
+/* Les feuilles Radix sont montées directement dans body. */
+@media (max-width: 700px), (max-width: 960px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  :is(.app-shell, .sheet-content)
+    :is(
+      button,
+      input:not([type="hidden"], [type="file"], [type="checkbox"], [type="range"]),
+      select,
+      textarea,
+      summary,
+      [role="button"],
+      a
+    ),
+  .app-shell :is(.training-tools, .rest-presets, .serie-validee, .six-tool-row, .six-shortcuts, .reglages-fins) button,
+  .sheet-content :is(.energy-sheet-head, .six-body) button {
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+  }
+
+  .settings-footnote a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  html:has(.bottom-nav) {
+    --nav-clearance: calc(max(var(--sp-14) * 2 + var(--sp-4), 4rem + var(--sp-12)) + var(--safe-bottom));
+    scroll-padding-bottom: var(--nav-clearance);
+    scroll-padding-top: calc(var(--sp-14) + var(--sp-13) + env(safe-area-inset-top));
+  }
+
+  .app-shell:has(.bottom-nav) {
+    padding-bottom: var(--nav-clearance);
+  }
+
+  .app-shell .large-title h1 {
+    font-size: clamp(var(--fs-8), 15vw, 2.15rem);
+  }
+
+  .app-shell .bottom-nav {
+    container-type: inline-size;
+    width: calc(100% - 2 * max(var(--sp-4), env(safe-area-inset-left), env(safe-area-inset-right)));
+    bottom: calc(var(--sp-4) + var(--safe-bottom));
+    background: var(--surface-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .app-shell .bottom-nav button {
+    padding-inline: var(--sp-1);
+    gap: var(--sp-2);
+  }
+
+  .bottom-nav .bottom-nav-libelle {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* Deux rangées quand quatre libellés ne tiennent plus avec le texte agrandi. */
+  @container (max-width: 17.9rem) {
+    .app-shell .bottom-nav button {
+      grid-column: span 2;
+      flex-direction: row;
+    }
+    .bottom-nav .bottom-nav-icone,
+    .bottom-nav .bottom-nav-pill {
+      display: none;
+    }
+    .bottom-nav button.active {
+      background: rgb(var(--accent-rgb) / 0.14);
+    }
+  }
+  .energy-sheet-head {
+    flex-wrap: wrap;
+  }
+  .energy-sheet-head .sheet-title {
+    flex: 1 1 11rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .topbar,
+  .app-shell .progression-content {
+    container-type: inline-size;
+  }
+  @container (max-width: 17.9rem) {
+    .app-shell .metric-strip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-shell .topbar-titre {
+      display: none;
+    }
+  }
+  .phone-feedback {
+    padding: var(--sp-7) var(--sp-8);
+    background: var(--surface-1);
+    border-radius: var(--r-lg);
+    overflow-wrap: anywhere;
+  }
+  .phone-feedback p {
+    color: var(--text-2);
+    margin: var(--sp-3) 0 0;
+    font-size: var(--fs-4);
+  }
+  .trend-period .segment {
+    padding-inline: var(--sp-2);
+    overflow-wrap: anywhere;
+  }
+  .app-shell .trend-readout-delta {
+    color: var(--text-1);
+  }
+  .trend-values summary {
+    cursor: pointer;
+    color: var(--accent);
+    padding-block: var(--sp-6);
+  }
+  .trend-values ul {
+    padding: 0;
+    margin: 0;
+  }
+  .trend-values li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    justify-content: space-between;
+    font-size: var(--fs-4);
+    padding-block: var(--sp-5);
+    border-top: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -196,11 +196,9 @@ export function FollowupScreen({
                     // Reprendre la valeur précédente d'un appui : trois mensurations
                     // sur huit bougent réellement chaque semaine.
                     onClick={() => setValue(zone.key, afficher(reference[zone.key] as number))}
-                    aria-label={`Reprendre la valeur de la semaine ${reference.week} pour ${zone.label} : ${afficher(
-                      reference[zone.key] as number,
-                    )} ${zone.unit}`}
                   >
-                    S{reference.week} : {afficher(reference[zone.key])} {zone.unit}
+                    <span className="sr-only">Reprendre la valeur pour {zone.label}</span> S{reference.week} :{' '}
+                    {afficher(reference[zone.key])} {zone.unit}
                   </button>
                 ) : (
                   <small>premier relevé</small>

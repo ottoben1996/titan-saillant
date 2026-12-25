@@ -656,11 +656,18 @@
 
 .workout-content .rest-orbit-content strong {
   font-family: var(--font-chiffres);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: min(calc(var(--fs-repos) * 1.5), 26cqi);
 }
-
-.workout-content .rest-card > .sr-only,
-.workout-content .rest-card > p {
-  display: none;
+.workout-content .rest-orbit-svg-container {
+  container-type: inline-size;
+}
+.workout-content .rest-circle-svg {
+  transform: none;
+}
+.workout-content .rest-orbit-content span {
+  color: var(--text-2);
 }
 
 .workout-content .rest-actions {
@@ -681,7 +688,7 @@
   font-weight: 650;
 }
 
-.workout-content .rest-card .rest-skip-button {
+.workout-content .rest-card .rest-actions .rest-skip-button {
   background: var(--accent);
   color: var(--accent-ink);
 }
@@ -849,8 +856,11 @@
 /* --- Écrans bas ----------------------------------------------------------- */
 @media (max-height: 700px) {
   .workout-content .rest-orbit-svg-container {
-    width: 108px;
-    height: 108px;
+    --anneau-repos: clamp(108px, 25svh, 172px);
+  }
+  .workout-content .rest-card {
+    padding: var(--sp-4);
+    gap: var(--sp-4);
   }
 
   .tempo-anneau {

@@ -16,7 +16,7 @@ const WEEK_OPTIONS: readonly SegmentedOption<string>[] = WEEKS.map((item) => ({
   label: `S${item}`,
 }));
 
-function formatWeekLoad(exercise: WorkoutPlan['days'][number]['exercises'][number], week: number): string {
+export function formatWeekLoad(exercise: WorkoutPlan['days'][number]['exercises'][number], week: number): string {
   const sets = exercise.weeklySetLoadsKg?.[week - 1];
   if (sets) {
     const unique = [...new Set(sets)];

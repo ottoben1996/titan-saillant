@@ -15,40 +15,44 @@ import './styles/followup.css';
 // En dernier : la couche matière et mouvement décide à spécificité égale.
 import './styles/matiere.css';
 import './styles/coach.css';
+import './styles/performance.css';
+import './styles/mobile-priority.css';
 
-registerSW({
-  immediate: true,
-  /**
-   * Sans cette option, Workbox recharge la page LUI-MÊME dès qu'une nouvelle
-   * version prend la main, sans condition : le garde-fou `coachBusy` posé plus
-   * bas n'était jamais atteint, et une mise à jour tombant pendant une séance
-   * rechargeait l'application en pleine série — le chrono repartait d'une valeur
-   * restaurée, ce qui se lit « le chrono bug après une mise à jour ».
-   */
-  onNeedReload: () => {
-    if (document.documentElement.dataset.coachBusy === 'true') {
-      window.dispatchEvent(new Event('coach-update-pending'));
-      return;
-    }
-    window.location.reload();
-  },
-  onRegisteredSW: (_scriptUrl, registration) => {
-    void registration?.update();
-    window.addEventListener('focus', () => void registration?.update());
+const isWeb = import.meta.env.MODE !== 'apk';
+if (isWeb)
+  registerSW({
+    immediate: true,
+    /**
+     * Sans cette option, Workbox recharge la page LUI-MÊME dès qu'une nouvelle
+     * version prend la main, sans condition : le garde-fou `coachBusy` posé plus
+     * bas n'était jamais atteint, et une mise à jour tombant pendant une séance
+     * rechargeait l'application en pleine série — le chrono repartait d'une valeur
+     * restaurée, ce qui se lit « le chrono bug après une mise à jour ».
+     */
+    onNeedReload: () => {
+      if (document.documentElement.dataset.coachBusy === 'true') {
+        window.dispatchEvent(new Event('coach-update-pending'));
+        return;
+      }
+      window.location.reload();
+    },
+    onRegisteredSW: (_scriptUrl, registration) => {
+      void registration?.update();
+      window.addEventListener('focus', () => void registration?.update());
 
-    // Toute nouvelle version installée devient visible dans l'application, même
-    // hors séance : sinon rien ne signale qu'une version plus récente attend.
-    registration?.addEventListener('updatefound', () => {
-      const installing = registration.installing;
-      installing?.addEventListener('statechange', () => {
-        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-          window.dispatchEvent(new Event('coach-update-pending'));
-        }
+      // Toute nouvelle version installée devient visible dans l'application, même
+      // hors séance : sinon rien ne signale qu'une version plus récente attend.
+      registration?.addEventListener('updatefound', () => {
+        const installing = registration.installing;
+        installing?.addEventListener('statechange', () => {
+          if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+            window.dispatchEvent(new Event('coach-update-pending'));
+          }
+        });
       });
-    });
-  },
-  onOfflineReady: () => window.dispatchEvent(new Event('coach-offline-ready')),
-});
+    },
+    onOfflineReady: () => window.dispatchEvent(new Event('coach-offline-ready')),
+  });
 
 /**
  * La couche « matière » (flou des barres, respiration du squelette) coûte une
@@ -59,7 +63,7 @@ registerSW({
 surveillerLaFluidite();
 suivreOrigineGeste();
 
-if ('serviceWorker' in navigator) {
+if (isWeb && 'serviceWorker' in navigator) {
   let refreshing = false;
   const applyUpdate = () => {
     if (refreshing) return;

@@ -69,6 +69,30 @@ function completedHistoryForCurrentExercise(): WorkoutSession[] {
 }
 
 describe('WorkoutScreen input ergonomics', () => {
+  it('affiche le cumul de XP, la cible et les répétitions réellement saisies', () => {
+    const s = sessionFor();
+    const history = [
+      {
+        ...s,
+        id: 'older',
+        completedAt: s.startedAt,
+        loggedSets: [
+          { exerciseId: 'tirage-horizontal-pdf', setIndex: 0, actualRepetitions: 12, completedAt: s.startedAt },
+        ],
+      },
+    ];
+    const { container } = renderWorkout({ history });
+    expect(container.querySelector('.session-xp')).toHaveTextContent('100 XP');
+    expect(container.querySelector('.prescription-main strong')).toHaveTextContent('12');
+    const input = screen.getByRole('textbox', { name: 'Répétitions réalisées' });
+    const submit = screen.getByRole('button', { name: 'Valider la série' });
+    fireEvent.change(input, { target: { value: '' } });
+    expect(submit).toBeDisabled();
+    fireEvent.change(input, { target: { value: '9' } });
+    expect(submit).toHaveTextContent('9 rép.');
+    expect(submit).toBeEnabled();
+  });
+
   it('forwards edited repetitions and load from the quick path, fine steps folded', async () => {
     const { onCompleteSet } = renderWorkout();
 
@@ -102,6 +126,17 @@ describe('WorkoutScreen input ergonomics', () => {
     fireEvent.click(annuler);
     expect(onUndoSet).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: /annuler la série \d+/i })).toBeNull();
+  });
+
+  it('conserve les contrôles de saisie en mode concentration et permet de le quitter', () => {
+    const { container } = renderWorkout();
+    expect(screen.getByText(/Fin estimée à/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /plus d.options/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mode concentration' }));
+    expect(container.querySelector('.workout-content')).toHaveAttribute('data-focused', 'true');
+    expect(screen.getByRole('button', { name: 'Valider la série' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter le mode concentration' }));
+    expect(container.querySelector('.workout-content')).not.toHaveAttribute('data-focused');
   });
 
   it('keeps secondary actions in the « Plus d’options » sheet', () => {

@@ -68,22 +68,30 @@ export function TutorialModal({ tutorial, onClose, backLabel = 'Retour à la sé
               </div>
             ) : (
               <>
-                <div className="tutorial-short-wrapper">
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${tutorial.youtubeShortId}?autoplay=1&mute=1&loop=1&playlist=${tutorial.youtubeShortId}&playsinline=1&controls=1&rel=0&modestbranding=1`}
-                    title={`Short Démonstration : ${tutorial.title}`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                    className="tutorial-short-iframe"
-                  />
-                </div>
+                {import.meta.env.MODE !== 'apk' && (
+                  <div className="tutorial-short-wrapper">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${tutorial.youtubeShortId}?autoplay=1&mute=1&loop=1&playlist=${tutorial.youtubeShortId}&playsinline=1&controls=1&rel=0&modestbranding=1`}
+                      title={`Short Démonstration : ${tutorial.title}`}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      className="tutorial-short-iframe"
+                    />
+                  </div>
+                )}
                 <div className="tutorial-short-meta">
                   <span className="tutorial-short-hint">
-                    <Repeat size={13} /> Boucle continue · Mute automatique en salle
+                    {import.meta.env.MODE === 'apk' ? (
+                      'Vidéo externe'
+                    ) : (
+                      <>
+                        <Repeat size={13} /> Boucle continue · Mute automatique en salle
+                      </>
+                    )}
                   </span>
                   <a
                     href={`https://www.youtube.com/shorts/${tutorial.youtubeShortId}`}
-                    target="_blank"
+                    target={import.meta.env.MODE === 'apk' ? '_self' : '_blank'}
                     rel="noopener noreferrer"
                     className="tutorial-yt-link"
                     title="Ouvrir dans l’application YouTube"

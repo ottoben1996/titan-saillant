@@ -1,9 +1,11 @@
 import { type CSSProperties, useId, useMemo, useState } from 'react';
 import type { ProfileId, WorkoutSession } from '../domain/types';
+import { journey, recentTrend } from '../workout/journey';
 import { type LoadRank, loadRanks, metals, rankFor } from '../workout/loadRanks';
 import { ChevronRight } from './ui/Icons';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/Sheet';
 import '../styles/ranks.css';
+import '../styles/celebration.css';
 
 const tones = ['#adb2bd', '#f79860', '#d2e8ff', '#ffd05b', '#64e8ca', '#9ca7ff'];
 const color = (rank: number) => ({ '--metal': tones[rank] ?? '#9296a0' }) as CSSProperties;
@@ -78,6 +80,88 @@ function Details({ entry }: { entry: LoadRank }) {
   );
 }
 
+function Journey({ profile, history, current }: Props) {
+  const score = useMemo(() => journey(profile, history, current), [profile, history, current]);
+  const trend = useMemo(() => (current ? null : recentTrend(profile, history)), [profile, history, current]);
+
+  if (current && !score.earned) return null;
+  return (
+    <section
+      data-promoted={!!current && score.promoted}
+      className="journey"
+      style={color(score.rank)}
+      aria-label="Rang général"
+    >
+      <div className="rank-line">
+        <Crest rank={score.rank} />
+        <div>
+          <small>{current && score.promoted ? 'Nouveau rang général' : 'Rang général'}</small>
+          <b>{score.label}</b>
+        </div>
+        <div className="journey-score">
+          <b>{current ? `+${score.earned}` : score.total} XP</b>
+          <small>{score.remaining ? `${score.remaining} XP restants` : 'Rang maximal'}</small>
+        </div>
+      </div>
+      <div className="rank-meter">
+        <i style={{ transform: `scaleX(${score.progress})` }} />
+      </div>
+      {current ? (
+        <p>
+          {score.earned === 125
+            ? '100 XP de séance et 25 XP pour toutes les séries de travail.'
+            : '100 XP pour ta séance.'}
+        </p>
+      ) : (
+        <>
+          <details>
+            <summary>Comment gagner des XP ?</summary>
+            <p>
+              100 XP par séance terminée avec au moins une série de travail, plus 25 XP pour toutes les séries de
+              travail. Un palier tous les 250 XP, quelle que soit la charge.
+            </p>
+          </details>
+          {trend && trend.weeks.some((w) => w.count) && (
+            <details>
+              <summary>
+                Les 28 derniers jours
+                <span>
+                  {trend.stable.length
+                    ? trend.stable.length + (trend.stable.length === 1 ? ' mouvement stable' : ' mouvements stables')
+                    : 'Par semaine'}
+                </span>
+              </summary>
+              <p>Séances terminées par période de sept jours</p>
+              <ol className="journey-weeks">
+                {trend.weeks.map((w) => (
+                  <li key={w.start.getTime()}>
+                    <strong>{w.count}</strong>
+                    <i style={{ transform: `scaleX(${w.count / Math.max(1, ...trend.weeks.map((t) => t.count))})` }} />
+                    <small>Du {w.start.toLocaleDateString('fr-FR', { month: '2-digit', day: '2-digit' })}</small>
+                  </li>
+                ))}
+              </ol>
+              {trend.stable.length > 0 && (
+                <>
+                  <p>
+                    Même meilleure charge et même nombre de répétitions sur les trois derniers passages. Consulte la
+                    fiche du mouvement pour comparer tes séries.
+                  </p>
+                  <ul>
+                    {trend.stable.map((name) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </details>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 interface Props {
   profile: ProfileId;
   history: readonly WorkoutSession[];
@@ -115,25 +199,31 @@ export default function LoadRanksPanel({ profile, history, current, preview }: P
 
   if (current) {
     const promotions = earned.filter((e) => e.promoted);
-    return promotions.length ? (
-      <section className="rank-promotions">
-        <h2>{promotions.length === 1 ? 'Nouveau rang' : 'Nouveaux rangs'}</h2>
-        {promotions.map((e) => (
-          <div key={e.id} className="rank-line" style={color(e.rank)}>
-            <Crest rank={e.rank} />
-            <div>
-              <small>{e.name}</small>
-              <b>{metals[e.rank]}</b>
-            </div>
-            <strong>{weight(e.best)}</strong>
-          </div>
-        ))}
-      </section>
-    ) : null;
+    return (
+      <>
+        <Journey profile={profile} history={history} current={current} />
+        {promotions.length > 0 && (
+          <section className="rank-promotions">
+            <h2>{promotions.length === 1 ? 'Nouveau rang' : 'Nouveaux rangs'}</h2>
+            {promotions.map((e) => (
+              <div key={e.id} className="rank-line" style={color(e.rank)}>
+                <Crest rank={e.rank} />
+                <div>
+                  <small>{e.name}</small>
+                  <b>{metals[e.rank]}</b>
+                </div>
+                <strong>{weight(e.best)}</strong>
+              </div>
+            ))}
+          </section>
+        )}
+      </>
+    );
   }
 
   return (
     <>
+      <Journey profile={profile} history={history} />
       <button
         className="rank-line rank-open"
         type="button"

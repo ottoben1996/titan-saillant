@@ -2,7 +2,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { exerciseLabel } from '../../domain/labels';
 import type { WeeklyMeasurement } from '../../domain/measurements';
-import { getProgram } from '../../domain/programs';
+import { getProgram, PROGRAM_WEEKS } from '../../domain/programs';
 import type { ProfileId, WorkoutSession } from '../../domain/types';
 import { playStepTick } from '../../workout/alerts';
 import { type AdaptiveAdvice, getAdaptiveAdvice } from '../../workout/coaching';
@@ -18,6 +18,7 @@ import {
   formatVolume,
   historyTotals,
   personalRecords,
+  sessionTimestamp,
   type TrendPoint,
   volumeTrendPoints,
   weeklyComparison,
@@ -27,7 +28,15 @@ import { ArrowRight, Bolt, ChartLine, ChevronRight, TrendDown, TrendUp, Warning 
 import { type MuscleId, MuscleMap } from '../ui/MuscleMap';
 import { type ProgressScreen, ProgressTabs, SegmentedControl, type SegmentedOption } from '../ui/SegmentedControl';
 import { useListeAnimee } from '../ui/useListeAnimee';
+import { usePhoneLayout } from '../ui/usePhoneLayout';
 import { profileLabels } from './HomeScreen';
+
+type Period = '7' | '30' | 'cycle';
+const TREND_PERIODS: readonly SegmentedOption<Period>[] = [
+  { value: '7', label: '7 jours' },
+  { value: '30', label: '30 jours' },
+  { value: 'cycle', label: `${PROGRAM_WEEKS} sem.` },
+];
 
 const DUO_OPTIONS: readonly SegmentedOption<ProfileId>[] = [
   { value: 'ottman', label: profileLabels.ottman },
@@ -59,6 +68,7 @@ function buildSmoothPath(coords: readonly { x: number; y: number }[], clampMaxY:
 /* ------------------------------------------------------------------ graphe -- */
 
 function VolumeTrendChart({ points, dataKey }: { points: TrendPoint[]; dataKey: 'volume' | 'sets' }) {
+  const phone = usePhoneLayout();
   const gradId = useId();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -219,15 +229,20 @@ function VolumeTrendChart({ points, dataKey }: { points: TrendPoint[]; dataKey: 
                 style={{ stroke: 'var(--accent)' }}
                 strokeWidth="2.5"
               />
-              <text
-                x={point.x}
-                y={height - 8}
-                textAnchor="middle"
-                fill={isFocused ? '#f5f5f7' : '#78877E'}
-                fontSize="12"
-              >
-                {point.label}
-              </text>
+              {(!phone ||
+                points.length <= 6 ||
+                index === points.length - 1 ||
+                (index % Math.ceil((points.length - 1) / 5) === 0 && index < points.length - 2)) && (
+                <text
+                  x={point.x}
+                  y={height - 8}
+                  textAnchor="middle"
+                  fill={isFocused ? '#f5f5f7' : '#78877E'}
+                  fontSize="12"
+                >
+                  {point.label}
+                </text>
+              )}
             </g>
           );
         })}
@@ -291,6 +306,22 @@ export function ProgressionScreen({
   onOpenBlock,
   onSwitchDuoProfile,
 }: ProgressionScreenProps) {
+  const phone = usePhoneLayout();
+  const [period, setPeriod] = useState<Period>('cycle');
+  const points = useMemo(() => {
+    if (!phone) return volumeTrendPoints(history, 8);
+    const now = new Date();
+    const days = period === 'cycle' ? PROGRAM_WEEKS * 7 : Number(period);
+    const start = addDays(now, 1 - days).setHours(0, 0, 0, 0);
+    return volumeTrendPoints(
+      history.filter((item) => {
+        const at = sessionTimestamp(item);
+        return at >= start && at <= now.getTime();
+      }),
+      history.length,
+    );
+  }, [history, period, phone]);
+
   const listeAnimee = useListeAnimee();
   const listeZones = useListeAnimee();
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleId | null>(null);
@@ -307,7 +338,6 @@ export function ProgressionScreen({
       completed,
       totals: historyTotals(history),
       week: weeklyComparison(history, now),
-      points: volumeTrendPoints(history, 8),
       records: personalRecords(history, 5).map((record) => ({
         ...record,
         name: exerciseLabel(record.exerciseId, exerciseNames.get(record.exerciseId)),
@@ -319,7 +349,7 @@ export function ProgressionScreen({
   }, [history, profile]);
 
   const { week, totals } = view;
-  const hasVolume = view.points.some((point) => point.volume > 0);
+  const hasVolume = points.some((point) => point.volume > 0);
   const volumeTrendClass =
     week.volumeDeltaPct === null ? '' : week.volumeDeltaPct > 0 ? 'up' : week.volumeDeltaPct < 0 ? 'down' : '';
 
@@ -470,14 +500,44 @@ export function ProgressionScreen({
               </div>
               <span>{hasVolume ? 'kg·rép.' : 'séries'}</span>
             </div>
-            {view.points.length > 0 && (
+            {phone && (
+              <SegmentedControl<Period>
+                className="trend-period"
+                label="Période de la tendance"
+                options={TREND_PERIODS}
+                value={period}
+                onChange={setPeriod}
+              />
+            )}
+            {phone && !points.length && <p role="status">Aucune séance terminée sur cette période.</p>}
+            {points.length > 0 && (
               <>
                 {!hasVolume && (
                   <p className="muted-copy">
                     Aucune charge renseignée pour l’instant : la tendance affiche les séries validées par séance.
                   </p>
                 )}
-                <VolumeTrendChart points={view.points} dataKey={hasVolume ? 'volume' : 'sets'} />
+                <VolumeTrendChart
+                  key={`${profile}-${period}`}
+                  points={points}
+                  dataKey={hasVolume ? 'volume' : 'sets'}
+                />
+                {phone && (
+                  <details className="trend-values">
+                    <summary>Valeurs par séance ({points.length})</summary>
+                    <ul>
+                      {points.map((point) => (
+                        <li key={point.sessionId}>
+                          <strong>{point.label}</strong>
+                          {hasVolume && <span>{formatVolume(point.volume)} kg·rép.</span>}
+                          <span>
+                            {point.sets} {point.sets === 1 ? 'série' : 'séries'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </>
             )}
           </div>
@@ -502,11 +562,12 @@ export function ProgressionScreen({
                     className="record-row record-row-action"
                     key={record.exerciseId}
                     onClick={() => onOpenExercise(record.exerciseId)}
-                    aria-label={`Voir la fiche de ${record.name}`}
                   >
                     <span className="record-rank">{index + 1}</span>
                     <span className="record-main">
-                      <strong>{record.name}</strong>
+                      <strong>
+                        <span className="sr-only">Voir la fiche de</span> {record.name}
+                      </strong>
                       <small>
                         {record.loadKg > 0
                           ? `${formatLoadKg(record.loadKg)} kg × ${record.repetitions} rép.`

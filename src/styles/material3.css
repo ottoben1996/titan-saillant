@@ -1,0 +1,798 @@
+/* ============================================================================
+   Material 3 — couche de direction artistique
+   ----------------------------------------------------------------------------
+   Chargée EN DERNIER, après matiere.css. Elle ne touche ni au métier ni au
+   stockage : elle remplace les valeurs de couleur, de forme et de typographie,
+   et redessine le chrome (barres, boutons, cartes, feuilles, champs).
+
+   Règles tenues ici :
+     1. la couleur vient d'un seed par profil, comme Material You : Ottman vert,
+        Laura lilas. Aucune teinte décorative en dur ;
+     2. l'élévation se lit dans les tons de surface (surface-container-*), pas
+        dans les ombres — seules les feuilles et les FAB en portent ;
+     3. une seule échelle typographique, Roboto Flex, chiffres tabulaires ;
+     4. formes : 12 px cartes, 16 px champs, 28 px feuilles, plein sur les
+        boutons et les puces ;
+     5. cibles tactiles de 48 px minimum, focus visible de 3 px.
+
+   Les jetons de l'application (--surface-*, --text-*, --accent, --line) sont
+   remappés sur les rôles Material : les écrans qui les utilisent suivent sans
+   être réécrits.
+   ========================================================================== */
+
+/* ------------------------------------------------------------- typographie */
+@font-face {
+  font-family: "Roboto Flex";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("/fonts/roboto-flex-latin.woff2") format("woff2");
+}
+
+/* ------------------------------------------------------- rôles Material 3 */
+/* Ottman — seed #8ED13F */
+:root,
+:root[data-profile="ottman"] {
+  --md-primary: #96d947;
+  --md-on-primary: #1e3700;
+  --md-primary-container: #2e4f00;
+  --md-on-primary-container: #b0f660;
+  --md-primary-rgb: 150 217 71;
+
+  --md-secondary: #bfcbad;
+  --md-on-secondary: #2a331e;
+  --md-secondary-container: #404a33;
+  --md-on-secondary-container: #dbe7c8;
+
+  --md-tertiary: #a0cfcc;
+  --md-on-tertiary: #003735;
+  --md-tertiary-container: #1f4e4b;
+  --md-on-tertiary-container: #bbece8;
+
+  --md-error: #ffb4ab;
+  --md-on-error: #690005;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffb4ab;
+
+  --md-surface: #121410;
+  --md-on-surface: #e3e3db;
+  --md-surface-variant: #44483d;
+  --md-on-surface-variant: #c5c8ba;
+  --md-surface-dim: #121410;
+  --md-surface-bright: #383a35;
+  --md-surface-lowest: #0d0f0b;
+  --md-surface-low: #1b1c18;
+  --md-surface-container: #1f201c;
+  --md-surface-high: #292a26;
+  --md-surface-highest: #343530;
+
+  --md-outline: #8e9285;
+  --md-outline-variant: #44483d;
+  --md-inverse-surface: #e3e3db;
+  --md-inverse-on-surface: #30312c;
+  --md-inverse-primary: #3e6a00;
+}
+
+/* Laura — seed #B9A0E8 */
+:root[data-profile="laura"] {
+  --md-primary: #d3bbff;
+  --md-on-primary: #3c1d70;
+  --md-primary-container: #533688;
+  --md-on-primary-container: #ebddff;
+  --md-primary-rgb: 211 187 255;
+
+  --md-secondary: #cdc2db;
+  --md-on-secondary: #342d40;
+  --md-secondary-container: #4b4358;
+  --md-on-secondary-container: #e9def8;
+
+  --md-tertiary: #f0b7c5;
+  --md-on-tertiary: #4a2530;
+  --md-tertiary-container: #643b46;
+  --md-on-tertiary-container: #ffd9e1;
+
+  --md-error: #ffb4ab;
+  --md-on-error: #690005;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffb4ab;
+
+  --md-surface: #141316;
+  --md-on-surface: #e6e1e6;
+  --md-surface-variant: #49454e;
+  --md-on-surface-variant: #cbc4cf;
+  --md-surface-dim: #141316;
+  --md-surface-bright: #3b383c;
+  --md-surface-lowest: #0f0e11;
+  --md-surface-low: #1d1b1e;
+  --md-surface-container: #211f22;
+  --md-surface-high: #2b292d;
+  --md-surface-highest: #363438;
+
+  --md-outline: #948f99;
+  --md-outline-variant: #49454e;
+  --md-inverse-surface: #e6e1e6;
+  --md-inverse-on-surface: #313033;
+  --md-inverse-primary: #6a4f9e;
+}
+
+/* ------------------------------------------- remap des jetons applicatifs */
+:root {
+  --surface-0: var(--md-surface);
+  --surface-1: var(--md-surface-low);
+  --surface-2: var(--md-surface-container);
+
+  --text-1: var(--md-on-surface);
+  --text-2: var(--md-on-surface-variant);
+  /* Material réserve `outline` aux traits. Pour du texte tertiaire, on garde
+     on-surface-variant atténué : 5:1 sur la surface, pas 3,9:1. */
+  --text-3: color-mix(in srgb, var(--md-on-surface-variant) 82%, transparent);
+
+  --line: var(--md-outline-variant);
+  --line-strong: color-mix(in srgb, var(--md-on-surface) 24%, transparent);
+  --separateur: var(--md-outline-variant);
+  --remplissage: color-mix(in srgb, var(--md-on-surface) 8%, transparent);
+
+  --accent: var(--md-primary);
+  --accent-rgb: var(--md-primary-rgb);
+  --accent-ink: var(--md-on-primary);
+  --accent-2: color-mix(in srgb, var(--md-primary) 74%, var(--md-surface));
+  --accent-3: var(--md-primary-container);
+
+  --rest: var(--md-tertiary);
+  --rest-rgb: 160 207 204;
+  --danger: var(--md-error);
+
+  --carte-fond: var(--md-surface-low);
+  --carte-fond-2: var(--md-surface-container);
+  --carte-lisere: inset 0 0 0 1px var(--md-outline-variant);
+
+  /* Plus de verre : une surface tonale, opaque, qui ne repeint pas à chaque
+     image. */
+  --verre-teinte: var(--md-surface-container);
+  --verre-epais-teinte: var(--md-surface-high);
+  --verre-flou: none;
+  --verre-ombre: none;
+
+  --font-ui: "Roboto Flex", "Roboto", system-ui, -apple-system, sans-serif;
+  --font-chiffres: "Roboto Flex", "Roboto", system-ui, sans-serif;
+
+  /* Formes Material */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-2xl: 28px;
+  --r-full: 999px;
+
+  /* Mouvement : une courbe par intention. */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-fast: 150ms;
+  --t-mid: 250ms;
+}
+
+/* ------------------------------------------------------------------- base */
+body {
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  font-family: var(--font-ui);
+  font-variation-settings: "wght" 400;
+  letter-spacing: 0.00625em;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-ui);
+  letter-spacing: -0.01em;
+}
+
+/* Chiffres : jamais de danse quand la charge passe de 60 à 62,5. */
+.num,
+[data-num] {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--md-primary) 32%, transparent);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--md-primary);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+
+/* ------------------------------------------------------------- app shell */
+.app-shell {
+  padding: 0 var(--sp-8) calc(96px + var(--safe-bottom));
+}
+
+.content {
+  padding: var(--sp-10) 0;
+}
+
+/* --------------------------------------------------------- barre du haut */
+/* Material 3 : une surface, pas une matière. Elle se teinte au défilement. */
+.topbar {
+  min-height: 64px;
+  padding: var(--sp-4) 0;
+}
+
+.topbar::before {
+  background: var(--md-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border-bottom: 1px solid transparent;
+  transition:
+    background var(--t-mid) var(--ease),
+    border-color var(--t-mid) var(--ease);
+}
+
+html[data-replie="true"] .topbar::before {
+  background: var(--md-surface-container);
+  border-bottom-color: var(--md-outline-variant);
+}
+
+.topbar-avatar {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  box-shadow: none;
+  font-weight: 500;
+}
+
+.icon-button {
+  background: transparent;
+  color: var(--md-on-surface-variant);
+}
+
+.icon-button:hover {
+  background: color-mix(in srgb, var(--md-on-surface) 8%, transparent);
+}
+
+.topbar-brand strong,
+.brand-lockup strong {
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+.topbar-titre {
+  font-weight: 500;
+}
+
+/* Titres : échelle Material, pas de saut arbitraire. */
+.large-title h1,
+.page-heading h1 {
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  line-height: 1.14;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  font-size: var(--fs-1);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--md-on-surface-variant);
+}
+
+/* ------------------------------------------------------- barre du bas */
+.bottom-nav .nav-brand {
+  display: none;
+}
+
+.bottom-nav {
+  height: 80px;
+  padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + var(--safe-bottom));
+  background: var(--md-surface-container);
+  border-top: 0;
+  border-radius: 0;
+  box-shadow: 0 -1px 0 var(--md-outline-variant);
+}
+
+.bottom-nav button {
+  gap: var(--sp-2);
+  min-height: 64px;
+  border-radius: var(--r-full);
+  color: var(--md-on-surface-variant);
+  font-size: var(--fs-2);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.bottom-nav button.active {
+  color: var(--md-on-surface);
+  font-weight: 600;
+}
+
+/* L'indicateur Material : 64 × 32 derrière l'icône, pas une pilule pleine
+   hauteur. Le mécanisme de translation existant est conservé. */
+.bottom-nav-pill {
+  transform: translateX(var(--nav-offset-mobile));
+  top: 8px;
+  bottom: auto;
+  height: 32px;
+  background: none;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+}
+
+.bottom-nav-pill::before {
+  content: "";
+  width: 64px;
+  height: 32px;
+  border-radius: var(--r-full);
+  background: var(--md-secondary-container);
+}
+
+.bottom-nav button.active .bottom-nav-icone svg {
+  color: var(--md-on-secondary-container);
+}
+
+.bottom-nav button:active {
+  transform: none;
+  background: color-mix(in srgb, var(--md-on-surface) 8%, transparent);
+}
+
+.bottom-nav-pastille {
+  background: var(--md-error);
+  box-shadow: 0 0 0 2px var(--md-surface-container);
+}
+
+/* ---------------------------------------------------------------- boutons */
+/* Rempli : l'action unique d'un écran. */
+.primary-button {
+  min-height: 48px;
+  padding: 0 var(--sp-11);
+  border-radius: var(--r-full);
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font-size: var(--fs-5);
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  box-shadow: none;
+  transition:
+    background var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+.primary-button:hover {
+  background: color-mix(in srgb, var(--md-primary) 88%, var(--md-on-surface));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 1px 3px 1px rgb(0 0 0 / 0.15);
+}
+
+.primary-button:active {
+  background: color-mix(in srgb, var(--md-primary) 80%, var(--md-on-surface));
+}
+
+.primary-button:disabled {
+  background: color-mix(in srgb, var(--md-on-surface) 12%, transparent);
+  color: color-mix(in srgb, var(--md-on-surface) 38%, transparent);
+}
+
+/* Tonique : l'action secondaire, sur conteneur secondaire. */
+.secondary-button {
+  min-height: 40px;
+  padding: 0 var(--sp-10);
+  border-radius: var(--r-full);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-size: var(--fs-5);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.secondary-button:hover {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+.text-button {
+  min-height: 40px;
+  padding: 0 var(--sp-6);
+  border-radius: var(--r-full);
+  color: var(--md-primary);
+  font-size: var(--fs-5);
+  font-weight: 500;
+}
+
+.text-button:hover {
+  background: color-mix(in srgb, var(--md-primary) 10%, transparent);
+}
+
+/* --------------------------------------------------------------- surfaces */
+/* Cartes : tonales, sans ombre. Le rayon reste 12 px, les blocs héros 28. */
+.hero-card,
+.progression-card,
+.manual-load-card,
+.chart-card,
+.comparison-card,
+.backup-card,
+.rest-card,
+.history-row,
+.home-section,
+.home-metric,
+.metric-cell,
+.settings-list,
+.liste-ligne,
+.prescription-card,
+.session-choice,
+.manual-load-card-head,
+.profile-card,
+.coach-note {
+  box-shadow: none;
+}
+
+.hero-card {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  border-radius: var(--r-2xl);
+}
+
+.hero-card .eyebrow,
+.hero-card .hero-sub,
+.hero-card .muted-copy {
+  color: color-mix(in srgb, var(--md-on-primary-container) 86%, transparent);
+}
+
+.progression-card,
+.manual-load-card,
+.chart-card,
+.comparison-card,
+.backup-card,
+.home-section,
+.prescription-card,
+.session-choice,
+.coach-note {
+  background: var(--md-surface-low);
+  border-radius: var(--r-md);
+}
+
+.metric-strip,
+.home-metrics {
+  background: transparent;
+}
+
+.metric-cell,
+.home-metric {
+  background: var(--md-surface-high);
+  border-radius: var(--r-md);
+}
+
+.rest-card {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  border-radius: var(--r-lg);
+}
+
+.rest-card .num,
+.rest-card strong {
+  color: var(--md-on-tertiary-container);
+}
+
+.history-row {
+  background: var(--md-surface-low);
+  border-radius: var(--r-md);
+}
+
+.history-row:hover {
+  background: var(--md-surface-container);
+}
+
+/* Listes : la ligne Material, 72 px, séparateur en retrait. */
+.settings-list,
+.liste-ligne {
+  background: transparent;
+  border-radius: 0;
+}
+
+.program-load-table-wrap {
+  background: var(--md-surface-low);
+  border-radius: var(--r-md);
+  box-shadow: none;
+  scrollbar-width: none;
+}
+
+.program-load-table-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+/* Le tableau dépasse la largeur d'un téléphone : on le dit, plutôt que de
+   laisser croire que les semaines suivantes n'existent pas. */
+.program-load-hint {
+  display: none;
+  margin: var(--sp-2) 0 0;
+  color: var(--text-3);
+  font-size: var(--fs-1);
+}
+
+@media (max-width: 600px) {
+  .program-load-hint {
+    display: block;
+  }
+}
+
+/* Le défilement horizontal est un geste, pas une barre visible. */
+.content ::-webkit-scrollbar {
+  height: 0;
+  width: 0;
+}
+
+.liste-ligne {
+  min-height: 64px;
+  padding: var(--sp-5) var(--sp-4);
+  border-radius: var(--r-sm);
+}
+
+.liste-ligne:hover {
+  background: color-mix(in srgb, var(--md-on-surface) 6%, transparent);
+}
+
+.liste-ligne + .liste-ligne::before {
+  background: var(--md-outline-variant);
+}
+
+.settings-row {
+  border-radius: var(--r-sm);
+}
+
+.settings-row:hover {
+  background: color-mix(in srgb, var(--md-on-surface) 6%, transparent);
+}
+
+.section-title {
+  font-size: var(--fs-5);
+  font-weight: 500;
+  color: var(--md-on-surface-variant);
+  letter-spacing: 0.1px;
+}
+
+.settings-title {
+  font-size: var(--fs-4);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--md-on-surface-variant);
+}
+
+/* ---------------------------------------------------------- feuilles/modal */
+.sheet-content,
+.tutorial-modal,
+.modal-content {
+  background: var(--md-surface-low);
+  border-top: 0;
+  border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.32);
+}
+
+.sheet-close-btn,
+.modal-close {
+  border-radius: var(--r-full);
+  background: var(--md-surface-high);
+  color: var(--md-on-surface-variant);
+}
+
+/* ---------------------------------------------------------------- contrôles */
+/* Interrupteur Material : piste 52 × 32, pouce 24, coche à l'état actif. */
+.toggle-row .toggle-pill {
+  width: 52px;
+  height: 32px;
+  padding: var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--md-surface-highest);
+  box-shadow: inset 0 0 0 2px var(--md-outline);
+}
+
+.toggle-row .toggle-pill::after {
+  width: 16px;
+  height: 16px;
+  background: var(--md-outline);
+}
+
+.toggle-row [aria-checked="true"] .toggle-pill,
+.toggle-row .toggle-pill[aria-checked="true"],
+.toggle-pill[data-on="true"] {
+  background: var(--md-primary);
+  box-shadow: none;
+}
+
+.toggle-row [aria-checked="true"] .toggle-pill::after,
+.toggle-row .toggle-pill[aria-checked="true"]::after,
+.toggle-pill[data-on="true"]::after {
+  width: 24px;
+  height: 24px;
+  background: var(--md-on-primary);
+}
+
+/* Pas-à-pas de la séance : deux cibles de 48 px, tonales, jamais confondues
+   avec le fond. */
+.step-btn,
+.stepper-controls button {
+  background: var(--md-surface-high);
+  color: var(--md-on-surface);
+  border-radius: var(--r-full);
+  box-shadow: none;
+}
+
+.step-btn:hover,
+.stepper-controls button:hover {
+  background: var(--md-surface-highest);
+}
+
+/* Champs : remplis, 16 px de rayon, soulignés par le focus. */
+input[type="number"],
+input[type="text"],
+input[type="date"],
+select,
+textarea,
+.stepper-input,
+.stepper-controls input {
+  background: var(--md-surface-high);
+  color: var(--md-on-surface);
+  border: 0;
+  border-radius: var(--r-lg) var(--r-lg) var(--r-sm) var(--r-sm);
+  font-family: var(--font-ui);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--md-outline);
+}
+
+/* Puces et étiquettes d'état */
+.connection-pill {
+  border-radius: var(--r-sm);
+  background: var(--md-surface-high);
+  color: var(--md-on-surface-variant);
+  font-size: var(--fs-2);
+  font-weight: 500;
+}
+
+.connection-pill.offline {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.connection-dot {
+  background: currentColor;
+  box-shadow: none;
+}
+
+/* Barres de progression */
+.progress-track {
+  background: var(--md-surface-highest);
+  border-radius: var(--r-full);
+}
+
+.progress-track > * {
+  background: var(--md-primary);
+}
+
+/* Le repos : conteneur tertiaire, texte lisible dessus. */
+.rest-island {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  border-radius: var(--r-2xl);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.rest-island .num,
+.rest-island strong {
+  color: var(--md-on-tertiary-container);
+}
+
+/* Barre de validation de la séance : surface pleine, jamais transparente. */
+.barre-validation {
+  background: var(--md-surface);
+  border-top: 1px solid var(--md-outline-variant);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* -------------------------------------------------------------- divers */
+.skeleton-line {
+  background: linear-gradient(
+    90deg,
+    var(--md-surface-container) 0%,
+    var(--md-surface-high) 50%,
+    var(--md-surface-container) 100%
+  );
+}
+
+/* Un seul traitement d'avatar : conteneur primaire, jamais d'aplat saturé
+   deux fois sur le même écran. */
+.profile-card .avatar,
+.profil-tete .avatar,
+[class*="avatar"][class*="rond"] {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.brand-mark {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  box-shadow: none;
+  border-radius: var(--r-lg);
+}
+
+.completion-icon {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  border-radius: var(--r-xl);
+}
+
+.profile-choice {
+  border-radius: var(--r-xl);
+  background: var(--md-surface-low);
+  box-shadow: inset 0 0 0 1px var(--md-outline-variant);
+}
+
+.profile-choice[aria-pressed="true"],
+.profile-choice.actif {
+  box-shadow: inset 0 0 0 2px var(--md-primary);
+  background: var(--md-surface-container);
+}
+
+/* Alertes : conteneur d'erreur, jamais un rouge décoratif. */
+.alert,
+.alert-card,
+.warning-card {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  border-radius: var(--r-md);
+}
+
+/* Anciens reflets spéculaires : supprimés, l'élévation passe par les tons. */
+[class*="reflet"],
+[class*="shine"] {
+  display: none !important;
+}
+
+/* --------------------------------------------------- mouvement et replis */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .topbar::before,
+  .bottom-nav,
+  .sheet-content {
+    background: var(--md-surface-container);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+html[data-perf="bas"] .topbar::before,
+html[data-perf="bas"] .bottom-nav,
+html[data-perf="bas"] .sheet-content {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--md-surface-container);
+}
+
+/* --- Barre de validation collante ----------------------------------------
+   Elle porte `margin-bottom: -5rem` pour coller au bord bas : le contenu doit
+   donc réserver ces 80 px, sinon le dernier bloc (« Réglages fins ») se
+   retrouve sous la barre, à moitié coupé. Spécificité doublée pour passer
+   devant les `padding` des feuilles précédentes. */
+.workout-shell .workout-content {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}

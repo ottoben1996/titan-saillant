@@ -175,3 +175,83 @@
     transform: scaleX(0);
   }
 }
+
+.journey {
+  padding: 0 var(--sp-6) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  margin-block: var(--sp-6);
+  background: var(--surface-1);
+  font-size: var(--fs-3);
+  line-height: 1.45;
+}
+.journey .rank-crest {
+  width: 46px;
+}
+.journey .rank-line b {
+  color: var(--metal);
+  font-size: var(--fs-7);
+}
+.journey .rank-meter {
+  margin-bottom: var(--sp-4);
+}
+.journey-score {
+  max-width: 48%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.journey details + details {
+  border-top: 1px solid var(--line);
+}
+.journey summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+}
+.journey summary span {
+  float: right;
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+.journey :is(p, ul, ol) {
+  color: var(--text-2);
+  margin: 0 0 var(--sp-5);
+  padding: 0;
+  list-style: none;
+}
+.journey li {
+  padding-block: var(--sp-1);
+}
+.journey li[data-earned="true"] {
+  color: var(--text-1);
+}
+.journey li > span:first-child {
+  margin-right: var(--sp-3);
+}
+.journey li[data-earned="true"] > span:first-child {
+  color: var(--metal);
+}
+.journey-weeks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-4);
+  font-variant-numeric: tabular-nums;
+}
+.journey-weeks strong {
+  font-size: var(--fs-6);
+  color: var(--text-1);
+}
+.journey-weeks i {
+  display: block;
+  height: 4px;
+  margin-block: var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--accent);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-perf="bas"]) .completion-screen .journey .rank-crest {
+    animation: medal-in 520ms var(--lift) backwards;
+  }
+}

@@ -3,7 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { exerciseLabel } from '../../domain/labels';
 import { getProgram } from '../../domain/programs';
 import type { LoadConsigne, WorkoutSession } from '../../domain/types';
+import { openView } from '../../performance/phone';
 import { playCelebrationArpeggio, playStepTick } from '../../workout/alerts';
+import { journey } from '../../workout/journey';
+import { loadRanks, metals } from '../../workout/loadRanks';
 import { collectSessionMuscles, detectSessionPRs, shareSessionCard } from '../../workout/shareCard';
 import {
   beatenRecords,
@@ -159,7 +162,11 @@ export function CompletionFeedback({
   };
 
   const handleShare = async () => {
-    const result = await shareSessionCard({ session, profileId, summary, prs, muscles });
+    const score = journey(session.profileId, history, session);
+    const promotions = loadRanks(session.profileId, history, session)
+      .filter((e) => e.promoted)
+      .map((e) => `${e.name} · ${metals[e.rank]}`);
+    const result = await shareSessionCard({ session, profileId, summary, prs, muscles, score, promotions });
     if (result === 'shared') setShareStatus('Carte partagée.');
     else if (result === 'downloaded') setShareStatus('Carte enregistrée en image PNG.');
     else setShareStatus('Partage indisponible sur cet appareil.');
@@ -224,6 +231,9 @@ export function CompletionFeedback({
         </span>
       </div>
 
+      <button type="button" className="six-replay" onClick={() => openView('film')}>
+        <span aria-hidden="true">▶</span> Revoir ma séance
+      </button>
       <LoadRanks profile={session.profileId} current={session} history={history} />
       {/* Records personnels battus pendant cette séance */}
       {records.length > 0 && (

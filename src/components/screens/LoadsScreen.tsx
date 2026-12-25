@@ -1,5 +1,6 @@
+import '../../styles/program.css';
 import { useEffect, useState } from 'react';
-import { getProgram } from '../../domain/programs';
+import { getProgram, PROGRAM_WEEKS } from '../../domain/programs';
 import type {
   ExercisePrescription,
   ManualDurationOverrides,
@@ -9,6 +10,8 @@ import type {
 } from '../../domain/types';
 import { formatLoadKg } from '../../workout/summary';
 import { ProgramLoadCard } from '../ProgramLoadCard';
+import { usePhoneLayout } from '../ui/usePhoneLayout';
+import { PhoneProgram } from './PhoneProgram';
 
 interface LoadsScreenProps {
   profile: ProfileId;
@@ -19,8 +22,18 @@ interface LoadsScreenProps {
   programWeek: number;
   onProgramWeekChange: (week: number) => void;
   onNotice: (notice: string) => void;
-  onSave: (loads: ManualLoadOverrides) => Promise<void> | void;
-  onSaveDurations: (durations: ManualDurationOverrides) => Promise<void> | void;
+  onSave: (loads: ManualLoadOverrides, durations: ManualDurationOverrides) => Promise<boolean>;
+}
+
+function copyValues(source: ManualLoadOverrides, from: number, to: number) {
+  const next = { ...source };
+  for (const [id, values] of Object.entries(source)) {
+    const updated = Array.from({ length: PROGRAM_WEEKS }, (_, index) => values[index] ?? null);
+    updated[to - 1] = values[from - 1] ?? null;
+    if (updated.every((value) => value === null)) delete next[id];
+    else next[id] = updated;
+  }
+  return next;
 }
 
 export function LoadsScreen({
@@ -32,13 +45,13 @@ export function LoadsScreen({
   onProgramWeekChange,
   onNotice,
   onSave,
-  onSaveDurations,
 }: LoadsScreenProps) {
+  const phone = usePhoneLayout();
   const [draft, setDraft] = useState<ManualLoadOverrides>(manualLoads);
   const [durationDraft, setDurationDraft] = useState<ManualDurationOverrides>(manualDurations);
   const [copyFrom, setCopyFrom] = useState(5);
   const [copyTo, setCopyTo] = useState(6);
-  const weeks = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+  const weeks = Array.from({ length: PROGRAM_WEEKS }, (_, i) => i + 1);
   const allExercises = getProgram(profile).days.flatMap((day) => day.exercises);
   const exercises = [
     ...new Map(
@@ -101,30 +114,27 @@ export function LoadsScreen({
       return next;
     });
 
-  const save = async () => {
-    await onSave(draft);
-    await onSaveDurations(durationDraft);
-    onNotice('Charges et durées personnalisées enregistrées. L’historique reste inchangé.');
-  };
-
   const copyWeek = () => {
     if (copyFrom === copyTo) return;
-    const from = copyFrom - 1;
-    const to = copyTo - 1;
-    const copyValues = (source: ManualLoadOverrides) => {
-      const next = { ...source };
-      for (const [exerciseId, values] of Object.entries(source)) {
-        const updated = Array.from({ length: 8 }, (_, index) => values[index] ?? null);
-        updated[to] = values[from] ?? null;
-        if (updated.every((value) => value === null)) delete next[exerciseId];
-        else next[exerciseId] = updated;
-      }
-      return next;
-    };
-    setDraft(copyValues);
-    setDurationDraft(copyValues);
+    setDraft(copyValues(draft, copyFrom, copyTo));
+    setDurationDraft(copyValues(durationDraft, copyFrom, copyTo));
     onNotice(`S${copyFrom} copiée vers S${copyTo}. Enregistre pour conserver la modification.`);
   };
+
+  if (phone) {
+    return (
+      <PhoneProgram
+        program={prescribedProgram}
+        week={programWeek}
+        onWeekChange={onProgramWeekChange}
+        loads={draft}
+        durations={durationDraft}
+        onSave={onSave}
+        weeks={weeks}
+        onCopy={(from, to) => onSave(copyValues(draft, from, to), copyValues(durationDraft, from, to))}
+      />
+    );
+  }
 
   const prescribedDuration = (exercise: ExercisePrescription) => exercise.sets[0]?.durationSeconds ?? 0;
 
@@ -255,7 +265,7 @@ export function LoadsScreen({
           );
         })}
       </div>
-      <button className="primary-button full" type="button" onClick={() => void save()}>
+      <button className="primary-button full" type="button" onClick={() => void onSave(draft, durationDraft)}>
         Enregistrer mes charges
       </button>
     </section>

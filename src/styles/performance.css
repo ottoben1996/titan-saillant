@@ -1,0 +1,295 @@
+.six-dashboard {
+  display: grid;
+  gap: var(--sp-6);
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+.six-daily,
+.six-identity,
+.six-row,
+.six-trophy,
+.six-replay {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  text-align: left;
+  min-width: 0;
+}
+.six-daily,
+.six-trophy {
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: var(--text-1);
+  border: 0;
+}
+.six-daily > span,
+.six-trophy > span {
+  display: grid;
+  flex: 1;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.six-row {
+  justify-content: space-between;
+}
+.six-daily .six-row {
+  font-size: var(--fs-4);
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.six-dashboard small,
+.six-body small,
+.six-tools small {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.six-line {
+  border-radius: var(--r-sm);
+  display: block;
+  overflow: hidden;
+  height: 5px;
+  background: var(--surface-2);
+}
+.six-line i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.4s var(--lift);
+}
+.six-shortcuts,
+.six-choice,
+.six-tool-row,
+.six-pair,
+.six-setup {
+  display: flex;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.six-shortcuts button,
+.six-tool-row button,
+.six-body button:not(.primary-button, .six-trophy),
+.six-photo label,
+.six-replay,
+.six-memo {
+  border: 1px solid rgb(255 255 255 / 0.08);
+  color: var(--text-1);
+  background: var(--surface-2);
+  min-height: 44px;
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  font-size: var(--fs-3);
+  font-weight: 650;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-3);
+  line-height: 1.15;
+  transition:
+    background 0.18s,
+    transform 0.15s;
+}
+.six-shortcuts button,
+.six-tool-row button,
+.six-choice button,
+.six-pair > *,
+.six-setup > * {
+  flex: 1;
+  min-width: 0;
+}
+.six-shortcuts button:nth-child(2) {
+  flex: 1.32;
+}
+.six-shortcuts svg,
+.six-tools .six-flash,
+.six-replay span {
+  color: var(--accent);
+}
+.six-days,
+.six-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.six-days span {
+  display: grid;
+  place-items: center;
+  min-height: 23px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  font-weight: 750;
+  background: var(--surface-1);
+}
+.six-days .today {
+  color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.six-days .done,
+.six-body .six-month button.done,
+.six-calendar i.done {
+  background: var(--accent);
+  color: #110f13;
+}
+.six-art {
+  position: absolute;
+  width: clamp(54px, 18%, 94px);
+  right: 6%;
+  top: 5%;
+  color: var(--accent);
+  transform: rotate(-12deg);
+  opacity: 0.84;
+  filter: drop-shadow(0 3px 6px #000);
+  pointer-events: none;
+}
+.six-tools {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.six-tools:empty {
+  display: none;
+}
+.six-tool-row button {
+  font-size: var(--fs-2);
+  min-height: 44px;
+  padding: var(--sp-3) var(--sp-2);
+  background: var(--surface-1);
+}
+.six-tool-row .six-memo {
+  flex: 2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.six-memo {
+  color: var(--accent);
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.six-replay {
+  width: 100%;
+  background: rgb(var(--accent-rgb) / 0.1);
+  color: var(--accent);
+}
+@media (min-width: 900px) {
+  .home-content .hero-card {
+    grid-row: 3 / 5;
+  }
+  .six-dashboard {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .six-days {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 365px) {
+  .six-shortcuts button {
+    padding: var(--sp-3) var(--sp-1);
+    font-size: var(--fs-2);
+  }
+  .six-daily .six-row {
+    font-size: var(--fs-3);
+  }
+  .six-choice button {
+    font-size: var(--fs-2);
+  }
+  .six-body .six-choice button {
+    padding: var(--sp-3) var(--sp-1);
+  }
+  .six-body .six-setup {
+    gap: var(--sp-2);
+  }
+}
+@keyframes six-glow {
+  0% {
+    transform: scale(0.88);
+  }
+  45% {
+    filter: drop-shadow(0 0 13px var(--accent));
+    transform: scale(1.09);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes six-enter {
+  from {
+    transform: translateX(15px);
+    clip-path: inset(0 65% 0 0);
+  }
+  to {
+    transform: none;
+    clip-path: inset(0);
+  }
+}
+@keyframes six-wave {
+  from {
+    box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0.6);
+  }
+  to {
+    box-shadow: 0 0 0 16px transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-perf="bas"]) .coach-logo svg,
+  .six-identity .six-crest,
+  .journey[data-promoted="true"] .rank-crest,
+  .rank-promotions .rank-crest {
+    animation: six-glow 0.68s var(--lift);
+  }
+  .workout-heading h1,
+  .six-flash,
+  .six-art {
+    animation: six-enter 0.34s var(--lift);
+  }
+
+  .action-bar.validee {
+    animation: six-wave 0.46s ease-out;
+  }
+  .rest-circle-alert .rest-circle-svg {
+    animation: six-glow 1s ease-in-out infinite;
+  }
+}
+html[data-still] *,
+html[data-still] *::before,
+html[data-still] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (max-width: 899px) {
+  .home-content .hero-card {
+    min-height: clamp(15rem, 36svh, 21rem);
+  }
+  .home-content .six-dashboard {
+    display: contents;
+  }
+  .home-content .six-shortcuts,
+  .home-content .six-days,
+  .home-content .home-section,
+  .home-content .home-metrics,
+  .home-content .streak-card {
+    order: 1;
+  }
+  .home-content .six-shortcuts {
+    order: 1;
+  }
+  .home-content .six-days {
+    order: 2;
+  }
+  .home-content .home-section,
+  .home-content .home-metrics,
+  .home-content .streak-card {
+    order: 3;
+  }
+}

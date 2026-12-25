@@ -30,6 +30,16 @@ describe('programmes issus des PDF', () => {
     expect(warmup[2].sets[0]).toMatchObject({ durationSeconds: 180, restSeconds: 30 });
   });
 
+  it('applique les valeurs personnelles aux trois tours du circuit pour la seule semaine choisie', () => {
+    const charges = { 'air-squat-pdf': [null, 4] };
+    const durees = { 'gainage-planche-pdf': [null, 50] };
+    const circuit = (week: number) => getProgram('ottman', week, charges, durees).days[1].exercises;
+    expect(circuit(2)[0].sets.map((s) => s.loadKg)).toEqual([4, 4, 4]);
+    expect(circuit(2)[2].sets.map((s) => s.durationSeconds)).toEqual([50, 50, 50]);
+    expect(circuit(1)[0].sets[0].loadKg).toBeUndefined();
+    expect(circuit(1)[2].sets[0].durationSeconds).toBe(35);
+  });
+
   it('reprend les charges Ottman et Laura des séances de force', () => {
     const ottman = getProgram('ottman');
     const laura = getProgram('laura');

@@ -1,12 +1,17 @@
+import '../../styles/training.css';
+import '../../styles/workout-phone.css';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { equipmentAlternatives } from '../../domain/alternatives';
-import { getProgram } from '../../domain/programs';
 import { tutorials } from '../../domain/tutorials';
 import type { ProfileId, SessionTimerState, WorkoutDay, WorkoutSession } from '../../domain/types';
-import { playSetValidated, playStepTick, playTimerChime } from '../../workout/alerts';
+import { sessionMinutes } from '../../performance/core';
+import { openView, preference } from '../../performance/phone';
+import { SessionTools } from '../../performance/SessionTools';
+import { playCelebrationArpeggio, playSetValidated, playStepTick, playTimerChime } from '../../workout/alerts';
 import { getExerciseRecommendation } from '../../workout/coaching';
-import { calculatePlateDelta } from '../../workout/duoManager';
+import { finishTime, personalMinutes } from '../../workout/duration';
 import { CHANGE_SECONDS, isCircuitDay, nextInterval, restAfter } from '../../workout/intervals';
+import { journey } from '../../workout/journey';
 import { etiquettePalier, paliersDeCharge } from '../../workout/loadSteps';
 import { computeProgressiveOverload, demandeAllegement } from '../../workout/progressionEngine';
 import { estReporte, getNextStep, getWorkoutExercises, getWorkoutSteps } from '../../workout/runner';
@@ -41,6 +46,7 @@ import { NombreAnime } from '../ui/NombreAnime';
 import { PlateBadge } from '../ui/PlateBadge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/Sheet';
 import { useAppuiMaintenu } from '../ui/useAppuiMaintenu';
+import { usePhoneLayout } from '../ui/usePhoneLayout';
 import { CompletionFeedback } from './CompletionFeedback';
 
 /** Libellés des circuits du programme, écrits une fois plutôt que dérivés d'un identifiant. */
@@ -195,6 +201,7 @@ export function WorkoutScreen({
   onRevertAlternative,
   onFinish,
 }: WorkoutScreenProps) {
+  const phone = usePhoneLayout();
   const steps = getWorkoutSteps(day, session);
   const exercises = getWorkoutExercises(day, session);
   const step = getNextStep(session, day);
@@ -207,7 +214,7 @@ export function WorkoutScreen({
   const isAlternativeActive = Boolean(exercise && session.alternativesUsed?.includes(exercise.id));
   const activeAlternative = isAlternativeActive && exercise ? equipmentAlternatives[exercise.id] : null;
 
-  const [reps, setReps] = useState('');
+  const [reps, setReps] = useState(() => prescription?.repetitions?.toString() ?? '');
   const [load, setLoad] = useState('');
   const [duration, setDuration] = useState('');
   const [recommendationDismissed, setRecommendationDismissed] = useState(false);
@@ -336,8 +343,8 @@ export function WorkoutScreen({
     triggerHaptic(20);
     playStepTick();
     setLoad((prev) => {
-      const current = parseSafeFloat(prev, 0);
-      const nextVal = Math.max(0, Math.round((current + delta) * 10) / 10);
+      const current = parseSafeFloat(prev, 0, 0, 600);
+      const nextVal = Math.min(600, Math.max(0, Math.round((current + delta) * 100) / 100));
       return nextVal.toString();
     });
     setLoadDirty(true);
@@ -348,7 +355,7 @@ export function WorkoutScreen({
     playStepTick();
     setReps((prev) => {
       const current = parseSafeInt(prev, 0);
-      return Math.max(0, current + delta).toString();
+      return Math.min(200, Math.max(0, current + delta)).toString();
     });
   };
 
@@ -356,8 +363,8 @@ export function WorkoutScreen({
     triggerHaptic(20);
     playStepTick();
     setDuration((prev) => {
-      const current = parseSafeInt(prev, 0);
-      return Math.max(0, current + delta).toString();
+      const current = parseSafeInt(prev, 0, 0, 3600);
+      return Math.min(3600, Math.max(0, current + delta)).toString();
     });
     setEditedStep(stepKey);
     setTimerRestartNonce((value) => value + 1);
@@ -374,8 +381,21 @@ export function WorkoutScreen({
 
   const isSubmittingRef = useRef(false);
 
+  const invalidReps = prescription?.repetitions !== undefined && (!/^\d{1,3}$/.test(reps) || Number(reps) > 200);
+  const invalidLoad =
+    prescription?.loadKg !== undefined &&
+    (!/^(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(load.trim()) || Number(load.replace(',', '.')) > 600);
+  const invalidDuration =
+    prescription?.durationSeconds !== undefined && (!/^\d+$/.test(duration.trim()) || Number(duration) > 3600);
+  const inputError = invalidReps
+    ? 'Répétitions attendues de 0 à 200'
+    : invalidLoad
+      ? 'Charge attendue de 0 à 600 kg, avec deux décimales maximum'
+      : invalidDuration
+        ? 'Durée attendue de 0 à 3 600 secondes'
+        : '';
   const handleCompleteSet = async () => {
-    if (isSubmittingRef.current || isSubmitting) return;
+    if (isSubmittingRef.current || isSubmitting || inputError) return;
     if (reps.trim() !== '' && Number.isNaN(parseSafeInt(reps, Number.NaN, 0, 200))) return;
     if (load.trim() !== '' && Number.isNaN(parseSafeFloat(load, Number.NaN, 0, 600))) return;
     if (duration.trim() !== '' && Number.isNaN(parseSafeInt(duration, Number.NaN, 0, 3600))) return;
@@ -384,7 +404,9 @@ export function WorkoutScreen({
     setIsSubmitting(true);
     setJustValidated(true);
     triggerHaptic(45);
-    playSetValidated();
+    if (exercise && numeroValide === exercise.sets.length && preference(session.profileId, 'loud'))
+      playCelebrationArpeggio(false);
+    else playSetValidated();
     try {
       await onCompleteSet({
         repetitions: reps.trim() !== '' ? parseSafeInt(reps, undefined, 0, 200) : undefined,
@@ -407,7 +429,16 @@ export function WorkoutScreen({
   const completedInDay = session.loggedSets.length;
   const totalSets = steps.length;
   const progress = Math.min(100, Math.round((completedInDay / Math.max(1, totalSets)) * 100));
-  const nextStep = steps[(step.sequenceIndex ?? completedInDay) + 1];
+  const followingIndex = (step.sequenceIndex ?? completedInDay) + 1;
+  const nextStep = steps[followingIndex];
+  const followingExercise =
+    phone && exercise
+      ? steps
+          .slice(followingIndex)
+          .find((item) => item.exerciseIndex !== undefined && item.exerciseIndex !== step.exerciseIndex)
+      : undefined;
+  const followingName =
+    followingExercise?.exerciseIndex === undefined ? undefined : exercises[followingExercise.exerciseIndex]?.name;
   const nextExercise = nextStep?.exerciseIndex === undefined ? null : exercises[nextStep.exerciseIndex];
   // Même mouvement à l'étape suivante (bosu ×3) : nommer l'exercice qu'on fait
   // déjà se lisait comme une erreur. On annonce alors la série qui vient.
@@ -435,7 +466,7 @@ export function WorkoutScreen({
     : `${prescription?.repetitions} répétitions`;
   const equipment =
     exercise?.circuitId && prescription?.loadKg
-      ? `${formatLoadKg(loadDirty ? parseSafeFloat(load, prescription.loadKg) : prescription.loadKg)} kg`
+      ? `${formatLoadKg(loadDirty ? parseSafeFloat(load, prescription.loadKg, 0, 600) : prescription.loadKg)} kg`
       : prescription?.loadLabel === 'PDC'
         ? 'Poids du corps'
         : prescription?.loadLabel;
@@ -488,7 +519,7 @@ export function WorkoutScreen({
   useEffect(() => {
     setRecommendationDismissed(false);
   }, [stepKey]);
-  const currentLoadVal = parseSafeFloat(load, 0);
+  const currentLoadVal = parseSafeFloat(load, 0, 0, 600);
   const ghostSummary = ghostPerf ? formatGhostPerformance(ghostPerf) : '';
   const ghostDelta =
     ghostPerf && ghostPerf.loadKg !== undefined && load.trim() !== ''
@@ -521,19 +552,20 @@ export function WorkoutScreen({
     action();
   };
 
-  const partnerProfile: ProfileId | null = profile ? (profile === 'ottman' ? 'laura' : 'ottman') : null;
-  const partnerDelta = useMemo(() => {
-    if (!partnerProfile || !exercise || prescription?.loadKg === undefined) return null;
-    const partnerProgram = getProgram(partnerProfile);
-    const pDay = partnerProgram.days.find((d) => d.id === day.id);
-    if (!pDay) return null;
-    const pExercises = getWorkoutExercises(pDay, undefined);
-    const pEx = pExercises.find((e) => e.id === exercise.id);
-    const pSet = pEx && step.setIndex !== undefined ? pEx.sets[step.setIndex] : null;
-    if (pSet?.loadKg === undefined) return null;
-    const currentLoad = currentLoadVal > 0 ? currentLoadVal : prescription.loadKg;
-    return calculatePlateDelta(currentLoad, pSet.loadKg);
-  }, [partnerProfile, exercise?.id, step.setIndex, prescription?.loadKg, currentLoadVal, day.id]);
+  const score = useMemo(() => journey(session.profileId, history), [session.profileId, history]);
+  const lastSet = resting ? session.loggedSets.at(-1) : undefined;
+  const [focused, setFocused] = useState(false);
+  const plannedMinutes = useMemo(
+    () =>
+      session.skippedExerciseIds?.length
+        ? sessionMinutes(day, session.skippedExerciseIds)
+        : personalMinutes(day, session.profileId, history),
+    [day, session.profileId, history, session.skippedExerciseIds],
+  );
+  const plannedExercises = exercises.filter(
+    (e) => !session.skippedExerciseIds?.includes(e.id) || session.loggedSets.some((row) => row.exerciseId === e.id),
+  );
+  const finish = finishTime(session.startedAt, plannedMinutes, elapsedSeconds, 1 - progress / 100);
 
   // Retour anticipé placé APRÈS tous les hooks : un retour avant un hook faisait
   // varier le nombre de hooks appelés en fin de séance (React : « Rendered fewer
@@ -594,6 +626,7 @@ export function WorkoutScreen({
   const controls = (
     <section
       className="content workout-content"
+      data-focused={focused || undefined}
       ref={workoutPanel}
       data-circuit={circuit ? (resting ? 'rest' : 'active') : undefined}
     >
@@ -601,7 +634,6 @@ export function WorkoutScreen({
         <button
           type="button"
           className={`rest-island verre${restSeconds <= 5 ? ' alerte' : ''}`}
-          aria-label={`Repos en cours\u00a0: ${formatDuration(restSeconds)}, revenir au chrono`}
           onClick={() => {
             setPlanOpen(false);
             restAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -611,6 +643,7 @@ export function WorkoutScreen({
           <Timer size={15} />
           <strong>{formatDuration(restSeconds)}</strong>
           <span>repos</span>
+          <span className="sr-only">Revenir au chrono</span>
         </button>
       )}
       <div className="workout-heading">
@@ -618,39 +651,42 @@ export function WorkoutScreen({
         {activeAlternative && (
           <p className="alternative-active-badge">{`Alternative active · original\u00a0: ${exercise?.name ?? ''}`}</p>
         )}
+        <div className="workout-forecast">
+          <span>{finish && `Fin estimée à ${finish}`}</span>
+          <strong className="session-xp">
+            {score.label} · {score.total} XP
+          </strong>
+          {focused && (
+            <button type="button" onClick={() => setFocused(false)}>
+              Quitter le mode concentration
+            </button>
+          )}
+        </div>
         <div className="training-tools">
           <button type="button" className="workout-progress" onClick={() => setPlanOpen(true)}>
             <span className="workout-progress-texte">
-              Exercice {(step.exerciseIndex ?? exercises.length - 1) + 1} sur {exercises.length}
+              Exercice {exercise ? plannedExercises.indexOf(exercise) + 1 : plannedExercises.length} sur{' '}
+              {plannedExercises.length}
+              {phone && exercise && step.setIndex !== undefined && (
+                <span>
+                  Série {step.setIndex + 1}/{exercise.sets.length}
+                </span>
+              )}
               <span className="sr-only"> · voir la liste des exercices</span>
               <b aria-hidden="true">{progress} %</b>
             </span>
             <span className="progress-track" aria-hidden="true">
               <i style={{ transform: `scaleX(${progress / 100})` }} />
             </span>
+            {followingName && <span className="workout-following">Puis · {followingName}</span>}
           </button>
-          {exercise && !activeAlternative && tutorials[exercise.id] && (
-            <button type="button" className="technique" onClick={() => onTutorial(exercise.id)}>
+          {exercise && !activeAlternative && !resting && !focused && (
+            <button type="button" className="technique" onClick={() => openView('demo', exercise.id)}>
               <Video size={18} /> Technique
             </button>
           )}
         </div>
       </div>
-
-      {/* Le profil ne se change plus pendant la séance : le sélecteur vivait à
-          quelques pixels sous le titre de l'exercice, dans la trajectoire du
-          pouce — un appui de travers changeait d'espace au milieu d'une série.
-          Le repère « Vers Laura » demeure : c'est une consigne du coach, pas une
-          commande, et il ne change rien à l'espace où l'on s'entraîne. */}
-      {partnerDelta && partnerDelta.action !== 'keep' && (
-        <div className="duo-wrapper">
-          <div className="duo-delta-banner">
-            <span>
-              Vers <strong>{partnerProfile === 'ottman' ? 'Ottman' : 'Laura'}</strong> : {partnerDelta.summaryLabel}
-            </span>
-          </div>
-        </div>
-      )}
 
       {exercise && prescription && (
         <>
@@ -693,47 +729,41 @@ export function WorkoutScreen({
                 terminée se réduit à cette seule ligne. Ce qui reste à l'écran est
                 ce qui sert — le compte à rebours, ses boutons, et ce qu'il faut
                 préparer pour la suite. */}
-              {resting && (
+              {lastSet && (
                 <p className="repose-line">
                   <span>
-                    Série {step.setIndex! + 1} validée
+                    Série {lastSet.setIndex + 1} validée
                     {reporte && <span className="report-chip">Reprise</span>}
                   </span>
                   <strong>
-                    {prescription.durationSeconds
-                      ? `${prescription.durationSeconds} s${prescription.perLeg ? ' par jambe' : ''}`
-                      : `${prescription.repetitions} répétitions`}
-                    {prescription.loadKg !== undefined
-                      ? ` · ${formatLoadKg(activeAlternative?.suggestedLoadKg?.(prescription.loadKg) ?? prescription.loadKg)} kg`
-                      : ''}
+                    {[
+                      lastSet.actualRepetitions !== undefined ? `${lastSet.actualRepetitions} répétitions` : undefined,
+                      lastSet.actualDurationSeconds !== undefined ? `${lastSet.actualDurationSeconds} s` : undefined,
+                      lastSet.actualLoadKg !== undefined ? `${formatLoadKg(lastSet.actualLoadKg)} kg` : undefined,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </strong>
                 </p>
               )}
               <span className="eyebrow">
                 {phaseLabel} · série {step.setIndex! + 1}
+                <span>/{exercise.sets.length}</span>
                 {reporte && <span className="report-chip">Reprise</span>}
               </span>
               <div className="prescription-main">
                 {prescription.durationSeconds ? (
                   <>
-                    <strong>
-                      <NombreAnime valeur={prescription.durationSeconds} decimals={0} />
-                    </strong>
+                    <strong>{prescription.durationSeconds}</strong>
                     <span>{prescription.perLeg ? 's par jambe' : 'secondes'}</span>
                   </>
                 ) : (
                   <>
-                    <strong>
-                      <NombreAnime valeur={prescription.repetitions ?? 0} decimals={0} />
-                    </strong>
+                    <strong>{prescription.repetitions ?? '—'}</strong>
                     <span>répétitions</span>
                   </>
                 )}
-                {chargeAffichee !== undefined && (
-                  <b>
-                    <NombreAnime valeur={chargeAffichee} decimals={1} minDecimals={0} suffixe="kg" />
-                  </b>
-                )}
+                {chargeAffichee !== undefined && <b>{formatLoadKg(chargeAffichee)} kg</b>}
               </div>
 
               {/* Calculateur de disques par côté avec tare automatique */}
@@ -884,9 +914,19 @@ export function WorkoutScreen({
                 </div>
               )}
 
-              <p>
-                {exercise.notes ?? equipment ?? 'Reste propre dans ton mouvement. Le contrôle est ta meilleure charge.'}
-              </p>
+              {(exercise.notes || equipment) && <p>{exercise.notes ?? equipment}</p>}
+              {recommendation?.action === 'maintain' &&
+                exercise.kind !== 'warmup' &&
+                exercise.kind !== 'cooldown' &&
+                !recommendation.signals.includes('missing-history') &&
+                prescription.phase !== 'warmup' &&
+                !resting &&
+                !focused && (
+                  <details className="coach-reason" key={stepKey}>
+                    <summary>Pourquoi garder cet objectif ?</summary>
+                    <p>{recommendation.reason}</p>
+                  </details>
+                )}
             </div>
           )}
 
@@ -1003,6 +1043,7 @@ export function WorkoutScreen({
                         inputMode="numeric"
                         className="stepper-input"
                         value={duration}
+                        aria-invalid={invalidDuration}
                         onChange={(e) => {
                           setDuration(e.target.value);
                           setEditedStep(stepKey);
@@ -1026,6 +1067,9 @@ export function WorkoutScreen({
                         inputMode="numeric"
                         className="stepper-input"
                         value={reps}
+                        maxLength={3}
+                        aria-invalid={invalidReps}
+                        placeholder="0–200"
                         onChange={(e) => setReps(e.target.value)}
                       />
                       <button type="button" className="step-btn" aria-label="Ajouter une répétition" {...holdRepsPlus}>
@@ -1052,6 +1096,7 @@ export function WorkoutScreen({
                         inputMode="decimal"
                         className="stepper-input"
                         value={load}
+                        aria-invalid={invalidLoad}
                         onChange={(e) => {
                           setLoad(e.target.value);
                           setLoadDirty(true);
@@ -1115,6 +1160,19 @@ export function WorkoutScreen({
               )}
             </div>
           )}
+          {exercise && prescription && (
+            <SessionTools
+              key={`tools-${exercise.id}`}
+              ex={exercise}
+              session={session}
+              history={history}
+              idx={step.setIndex ?? 0}
+              load={chargeAffichee}
+              resting={resting}
+              alternate={isAlternativeActive}
+              focused={focused}
+            />
+          )}
         </>
       )}
 
@@ -1130,7 +1188,7 @@ export function WorkoutScreen({
           </div>
         </div>
       )}
-      {resting || (circuit && prescription?.durationSeconds && !tempoReady) ? null : (
+      {resting || followingName === nextLabel || (circuit && prescription?.durationSeconds && !tempoReady) ? null : (
         <div className="next-hint">
           <ArrowRight size={16} /> Ensuite{'\u00a0'}: {nextLabel}
         </div>
@@ -1141,11 +1199,16 @@ export function WorkoutScreen({
           principale ; la validation reste possible, en second plan. */}
       {exercise && prescription && !resting && !circuitRunning && (
         <div className="barre-validation verre">
+          {inputError && (
+            <span role="alert" className="input-error">
+              {inputError}
+            </span>
+          )}
           <button
             type="button"
             className={`primary-button full action-bar${prescription.durationSeconds && !tempoReady ? ' en-attente' : ''}${justValidated ? ' validee' : ''}`}
             onClick={() => void handleCompleteSet()}
-            disabled={isSubmitting}
+            disabled={isSubmitting || !!inputError}
           >
             <Check size={20} weight="bold" className={justValidated ? 'check-trace' : undefined} />{' '}
             {justValidated
@@ -1155,6 +1218,11 @@ export function WorkoutScreen({
                 : autoAdvance && tempo?.started && !tempoReady
                   ? 'Valider la série manuellement'
                   : 'Valider la série'}
+            {!justValidated && !isSubmitting && !prescription.durationSeconds && !invalidReps && reps.trim() !== '' && (
+              <span aria-hidden="true" className="validated-reps">
+                · {reps} rép.
+              </span>
+            )}
           </button>
         </div>
       )}
@@ -1175,9 +1243,9 @@ export function WorkoutScreen({
         open={planOpen}
         onOpenChange={setPlanOpen}
         dayName={day.name}
-        exercises={exercises}
+        exercises={plannedExercises}
         loggedSets={session.loggedSets}
-        currentExerciseIndex={step.kind === 'exercise' ? step.exerciseIndex : undefined}
+        currentExerciseIndex={exercise ? plannedExercises.indexOf(exercise) : undefined}
         deferredIds={session.deferredExerciseIds}
         onJumpToExercise={(identifiant) => {
           onJumpToExercise(identifiant);
@@ -1195,6 +1263,16 @@ export function WorkoutScreen({
             <SheetDescription>Options de l’exercice en cours</SheetDescription>
           </SheetHeader>
           <div className="liste-groupee">
+            <button
+              type="button"
+              className="liste-ligne"
+              aria-pressed={focused}
+              onClick={choisirOption(() => setFocused(!focused))}
+            >
+              <Bolt size={20} />
+              <span>Mode concentration</span>
+              {focused && <Check size={18} />}
+            </button>
             {exercise && tutorials[exercise.id] && (
               <button type="button" className="liste-ligne" onClick={choisirOption(() => onTutorial(exercise.id))}>
                 <Video size={20} />

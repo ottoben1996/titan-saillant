@@ -6,10 +6,17 @@ test.describe('Séance au téléphone', () => {
 
   test('le rang de Laura suit la charge validée et reste sur son profil', async ({ page }) => {
     await ouvrirProfil(page, 'Laura');
+    await expect(page.locator('.home-xp')).toContainText('0 XP');
     await page.locator('.hero-card .primary-button').tap();
     await page.getByRole('button', { name: 'Passer l’ajustement' }).tap();
     await page.locator('.workout-progress').tap();
     await page.locator('button.session-plan-item').filter({ hasText: 'Tirage horizontal' }).tap();
+    await expect(page.locator('.session-xp')).toContainText('0 XP');
+    await expect(page.locator('.prescription-main strong')).toHaveText('12');
+    const reps = page.getByLabel('Répétitions réalisées');
+    await expect(reps).toHaveValue('12');
+    await reps.fill('11');
+    await expect(page.locator('.validated-reps')).toContainText('11 rép.');
     const preview = page.locator('.rank-preview');
     await expect(preview).toContainText('Argent');
     const charge = page.getByLabel('Charge (kg)', { exact: true });
@@ -17,7 +24,10 @@ test.describe('Séance au téléphone', () => {
     await expect(preview.locator('b')).toHaveText('Or');
     await expect(preview).not.toContainText('Acquis');
     await page.getByRole('button', { name: 'Valider la série' }).tap();
+    await expect(page.locator('.repose-line')).toContainText('11 répétitions');
+    await expect(page.locator('.rest-next-target')).toContainText('12 répétitions');
     await page.locator('.rest-skip-button').tap();
+    await expect(reps).toHaveValue('12');
     await charge.fill('25');
     await expect(preview).toContainText('Acquis · Or');
     await expect(preview).toContainText('Platine à 40 kg');

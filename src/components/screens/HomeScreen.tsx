@@ -2,12 +2,24 @@ import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'reac
 import type { WeeklyMeasurement } from '../../domain/measurements';
 import { PROGRAM_WEEKS } from '../../domain/programs';
 import type { ProfileId, WorkoutDay, WorkoutPlan, WorkoutSession } from '../../domain/types';
+import { Daily, SessionArt } from '../../performance/Daily';
 import type { SerieAssiduite } from '../../workout/assiduite';
-import { getWorkoutExercises } from '../../workout/runner';
-import { type WeekSlotState, weeklyComparison, weekSlots, workoutDayLabel } from '../../workout/summary';
+import { personalMinutes } from '../../workout/duration';
+import { journey } from '../../workout/journey';
+
+export { estimatedMinutes } from '../../workout/duration';
+
+import {
+  sessionTimestamp,
+  type WeekSlotState,
+  weeklyComparison,
+  weekSlots,
+  workoutDayLabel,
+} from '../../workout/summary';
 import { WorkoutPreview } from '../modals/WorkoutPreview';
-import { Barbell, Clock, List, Play, Repeat, Trash } from '../ui/Icons';
+import { Barbell, ChevronRight, Clock, List, Play, Repeat, Trash } from '../ui/Icons';
 import { NombreAnime } from '../ui/NombreAnime';
+import { usePhoneLayout } from '../ui/usePhoneLayout';
 
 export const profileLabels: Record<ProfileId, string> = { ottman: 'Ottman', laura: 'Laura' };
 
@@ -25,11 +37,6 @@ const SLOT_ACTIONS: Record<WeekSlotState, string> = {
 
 /** Le volume hebdomadaire cible : chaque profil a 4 créneaux prescrits. */
 const WEEKLY_TARGET = 4;
-
-/** Forfait d'une étape sans durée prescrite, en secondes. */
-const FORFAIT_ETAPE_SECONDES = 120;
-/** Marge hors séance : installation, transitions, réglage des machines. */
-const MARGE_HORS_SEANCE_MINUTES = 12;
 
 const POURCENTAGE = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
@@ -69,32 +76,6 @@ export function getNextBestAction(options: {
     label: 'Prendre un jour de récupération',
     description: 'Les créneaux sont validés. Marche, hydrate-toi et récupère.',
   };
-}
-
-/**
- * Durée annoncée d'une séance.
- *
- * Le compte se faisait sur un forfait de deux minutes par étape, quelle que soit
- * l'étape : la quatrième séance annonçait donc 28 min alors qu'elle prescrit
- * 15 min de rameur et 25 min de marche — la personne croyait y passer une
- * demi-heure, sur la plus longue séance du programme.
- *
- * On prend la PLUS GRANDE des deux valeurs, durée prescrite ou forfait, et non la
- * durée prescrite seule : le forfait de deux minutes couvre le temps réel d'une
- * série courte — exécution, récupération, réglage — et compter une planche de
- * 45 s pour 45 s ferait mentir l'annonce dans l'autre sens.
- */
-export function estimatedMinutes(day: WorkoutDay) {
-  const secondes = getWorkoutExercises(day).reduce(
-    (total, exercise) =>
-      total +
-      exercise.sets.reduce(
-        (somme, set) => somme + Math.max((set.durationSeconds ?? 0) * (set.perLeg ? 2 : 1), FORFAIT_ETAPE_SECONDES),
-        0,
-      ),
-    0,
-  );
-  return Math.max(1, Math.round(secondes / 60) + MARGE_HORS_SEANCE_MINUTES);
 }
 
 interface HomeScreenProps {
@@ -156,11 +137,18 @@ export function HomeScreen({
   serie,
   programWeek = 1,
 }: HomeScreenProps) {
+  const phone = usePhoneLayout();
+  const score = useMemo(() => journey(profile, history), [profile, history]);
+  const minutes = (day: WorkoutDay) => personalMinutes(day, profile, history);
   const view = useMemo(() => {
     const now = new Date();
     const comparison = weeklyComparison(history, now);
     return {
       now,
+      latest: history.reduce<WorkoutSession | undefined>(
+        (last, item) => (item.completedAt && (!last || sessionTimestamp(item) > sessionTimestamp(last)) ? item : last),
+        undefined,
+      ),
       slots: weekSlots(program.days, history, now),
       weekSessions: comparison.current.sessions,
       weekVolume: comparison.current.volumeKg,
@@ -169,6 +157,19 @@ export function HomeScreen({
     };
   }, [program.days, history]);
 
+  const last = view.latest;
+  const feedback =
+    last &&
+    [
+      last.energy != null && `Énergie ${last.energy}/5`,
+      last.perceivedExertion != null && `Effort ${last.perceivedExertion}/10`,
+      last.pain &&
+        (last.pain.toLocaleLowerCase('fr-FR') === 'aucune'
+          ? 'Aucune douleur'
+          : `Douleur signalée${last.painLocation ? ` (${last.painLocation})` : ''}`),
+    ]
+      .filter(Boolean)
+      .join(' · ');
   const nextAction = useMemo(
     () => getNextBestAction({ program, history, activeSession, measurements }),
     [program, history, activeSession, measurements],
@@ -216,12 +217,31 @@ export function HomeScreen({
   return (
     <section className="content home-content">
       <header className="large-title">
-        <h1>Aujourd’hui</h1>
+        <div className="home-heading">
+          <h1>Aujourd’hui</h1>
+          {!chargement && (
+            <button type="button" className="home-xp" onClick={onOpenProgression}>
+              <span className="sr-only">Voir mon rang général et mes XP</span>
+              <span>{score.label}</span>
+              <strong>{score.total} XP</strong>
+              <ChevronRight size={16} />
+            </button>
+          )}
+        </div>
         <p>
           {dateLabel.charAt(0).toLocaleUpperCase('fr-FR') + dateLabel.slice(1)} · Semaine {programWeek} sur{' '}
           {PROGRAM_WEEKS}
         </p>
       </header>
+      {!chargement && (
+        <Daily
+          key={profile}
+          profile={profile}
+          history={history}
+          resume={!!activeSession}
+          next={nextAction.kind === 'workout' ? nextAction.day.id : undefined}
+        />
+      )}
 
       {/* Première lecture du stockage : une silhouette, pas une page vide.
           Le lecteur d'écran n'a rien à annoncer d'un dessin. */}
@@ -242,6 +262,7 @@ export function HomeScreen({
       {/* Une seule carte, une seule action dominante : ce qu'il y a à faire maintenant. */}
       {!chargement && (
         <article ref={hero} className="hero-card" aria-labelledby="hero-title">
+          <SessionArt id={activeSession?.dayId ?? (nextAction.kind === 'workout' ? nextAction.day.id : 'done')} />
           <img className="hero-athlete" src={`${import.meta.env.BASE_URL}${profile}.webp`} alt="" />
           {nextAction.kind === 'resume' && (
             <>
@@ -272,7 +293,7 @@ export function HomeScreen({
               <span className="hero-chip">{nextAction.day.subtitle}</span>
               <h2 id="hero-title">{nextAction.day.name}</h2>
               <div className="hero-spec">
-                <Clock size={17} /> {estimatedMinutes(nextAction.day)} min
+                <Clock size={17} /> {minutes(nextAction.day)} min
                 <Barbell size={21} /> {nextAction.day.exercises.length} mouvement
                 {nextAction.day.exercises.length > 1 ? 's' : ''}
               </div>
@@ -281,7 +302,7 @@ export function HomeScreen({
                   className="primary-button full"
                   type="button"
                   onClick={() => onStart(nextAction.day)}
-                  aria-label={`Commencer ${nextAction.day.name}, ${estimatedMinutes(nextAction.day)} min`}
+                  aria-label={`Commencer ${nextAction.day.name}, ${minutes(nextAction.day)} min`}
                 >
                   <Play size={18} weight="fill" /> Commencer
                 </button>
@@ -319,6 +340,16 @@ export function HomeScreen({
         </article>
       )}
 
+      {phone && !chargement && last && feedback && !activeSession && (
+        <aside className="phone-feedback" aria-label="Préparation de la séance">
+          <h2 className="section-title">
+            Ressenti du{' '}
+            {new Date(sessionTimestamp(last)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
+          </h2>
+          <p>{feedback}</p>
+        </aside>
+      )}
+
       {!chargement && (
         <nav className="home-section" aria-label="Séances du programme">
           <div className="session-pick-head">
@@ -342,19 +373,19 @@ export function HomeScreen({
                 type="button"
                 className={`session-choice ${slot.state}`}
                 onClick={() => onStart(slot.day)}
-                aria-label={`${SLOT_ACTIONS[slot.state]} ${slot.day.name} — ${SLOT_STATES[slot.state]}, ${estimatedMinutes(slot.day)} min`}
               >
                 <span className="session-choice-number" aria-hidden="true">
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <span className="session-choice-body">
-                  <strong className="session-choice-name">{slot.day.name}</strong>
+                  <span className="sr-only">{SLOT_ACTIONS[slot.state]}</span>{' '}
+                  <strong className="session-choice-name">{slot.day.name}</strong>{' '}
                   <small>
                     {slot.day.exercises.length} mouvement{slot.day.exercises.length > 1 ? 's' : ''} · ≈{' '}
-                    {estimatedMinutes(slot.day)} min
+                    {minutes(slot.day)} min
                   </small>
-                </span>
-                <span className={`session-choice-state ${slot.state}`} aria-hidden="true">
+                </span>{' '}
+                <span className={`session-choice-state ${slot.state}`}>
                   {slot.state === 'done' ? <Repeat size={15} /> : null}
                   {SLOT_STATES[slot.state]}
                 </span>

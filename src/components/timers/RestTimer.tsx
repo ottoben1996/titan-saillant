@@ -241,7 +241,8 @@ export function RestTimer({
     setSmoothRatio(discreteRatio);
     const reduced =
       typeof window !== 'undefined' &&
-      (document.documentElement.dataset.perf === 'bas' ||
+      (document.documentElement.hasAttribute('data-still') ||
+        document.documentElement.dataset.perf === 'bas' ||
         (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
     if (paused || suspended || remaining <= 0 || reduced || typeof requestAnimationFrame !== 'function') return;
 
@@ -302,11 +303,11 @@ export function RestTimer({
           </svg>
           <div className="rest-orbit-content">
             <strong>{formatDuration(remaining)}</strong>
-            <span>{paused ? 'en pause' : 'avant la série suivante'}</span>
+            <span>{paused ? 'En pause' : 'Repos'}</span>
           </div>
         </div>
       )}
-      {!circuit && <p>Récupère vraiment. La prochaine série sera plus solide.</p>}
+
       <div className="rest-actions">
         <button type="button" className="rest-skip-button" onClick={handleSkip} disabled={suspended}>
           <X size={18} /> Passer le repos
@@ -320,7 +321,7 @@ export function RestTimer({
           type="button"
           className="rest-preset-btn"
           onClick={() => handleAdjustSeconds(-15)}
-          aria-label="Retirer 15 secondes de repos"
+          aria-label="−15 s · Retirer 15 secondes de repos"
         >
           −15 s
         </button>
@@ -334,7 +335,7 @@ export function RestTimer({
             type="button"
             className="rest-preset-btn"
             onClick={() => handleAddPreset(preset)}
-            aria-label={preset.ariaLabel}
+            aria-label={`${preset.label} · ${preset.ariaLabel}`}
           >
             {preset.label}
           </button>

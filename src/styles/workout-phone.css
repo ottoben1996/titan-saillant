@@ -1,0 +1,79 @@
+@media (max-width: 700px), (max-width: 960px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .training-tools .workout-progress-texte {
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+  }
+  .training-tools .workout-following {
+    display: block;
+    text-align: left;
+    font-size: var(--fs-2);
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .workout-shell .rest-island {
+    white-space: nowrap;
+    width: max-content;
+  }
+  .workout-shell .training-tools .workout-progress {
+    gap: var(--sp-2);
+    padding-block: var(--sp-1);
+  }
+  .workout-shell .topbar {
+    flex-wrap: wrap;
+  }
+  .workout-shell .workout-content {
+    container-type: inline-size;
+  }
+  @container (max-width: 17.9rem) {
+    .workout-shell .workout-heading-ligne {
+      display: contents;
+    }
+    .workout-shell .rest-island {
+      top: auto;
+      bottom: calc(var(--sp-4) + var(--safe-bottom));
+    }
+    .workout-shell .topbar .icon-button {
+      height: var(--touch-target);
+    }
+    .workout-shell .workout-menu-btn {
+      margin-left: auto;
+    }
+    .workout-shell :is(.session-info, .serie-validee) {
+      flex: 1 0 100%;
+      order: 1;
+      flex-wrap: wrap;
+    }
+    .workout-content .training-tools {
+      flex-wrap: wrap;
+      gap: var(--sp-3);
+    }
+    .workout-content .training-tools .workout-progress {
+      flex-basis: 100%;
+    }
+    .workout-content .barre-validation .validated-reps {
+      display: none;
+    }
+    .workout-content .barre-validation .primary-button.full.action-bar {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding-inline: var(--sp-4);
+    }
+  }
+  @media (max-width: 355px) {
+    .workout-shell .training-tools {
+      gap: var(--sp-4);
+    }
+    .training-tools .workout-progress-texte b {
+      display: none;
+    }
+  }
+  @media (max-height: 660px) {
+    .workout-shell .workout-content .workout-heading {
+      gap: var(--sp-1);
+    }
+    .workout-shell .workout-content {
+      gap: var(--sp-3);
+    }
+  }
+}

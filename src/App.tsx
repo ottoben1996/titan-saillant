@@ -9,11 +9,10 @@ import { TutorialModal } from './components/modals/TutorialModal';
 import { FollowupScreen } from './components/screens/FollowupScreen';
 import { HistoryScreen } from './components/screens/HistoryScreen';
 import { HomeScreen, profileLabels } from './components/screens/HomeScreen';
-import { LoadsScreen } from './components/screens/LoadsScreen';
 import { ProfileChooser } from './components/screens/ProfileChooser';
 import { ProgressionScreen } from './components/screens/ProgressionScreen';
 import { SettingsScreen } from './components/screens/SettingsScreen';
-import { WorkoutScreen } from './components/screens/WorkoutScreen';
+
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { Check } from './components/ui/Icons';
 import { useSensEcran } from './components/ui/transitionEcran';
@@ -23,7 +22,8 @@ import { lancerTransitionVue } from './components/ui/viewTransition';
 import { equipmentAlternatives } from './domain/alternatives';
 import type { WeeklyMeasurement } from './domain/measurements';
 import type { AccentId } from './domain/palettes';
-import { getProgram } from './domain/programs';
+import { getProgram as getProgram1 } from './domain/programs';
+import { getProgram3 } from './domain/program3';
 import { tutorials } from './domain/tutorials';
 import type {
   ManualDurationOverrides,
@@ -33,9 +33,12 @@ import type {
   WorkoutDay,
   WorkoutSession,
 } from './domain/types';
+import { preference, saveAutomatically } from './performance/phone';
+import type { Panel } from './performance/Studio';
 import { enregistrerAccent, lireAccent } from './storage/accentPreference';
 import { telechargerSauvegarde } from './storage/backupFile';
 import { etatSauvegarde, reporterSauvegarde } from './storage/backupReminder';
+import { db } from './storage/db';
 import {
   readLocalStorage,
   removeLocalStorage,
@@ -48,6 +51,7 @@ import { enregistrerChargesPersonnalisees, lireChargesPersonnalisees } from './s
 import { listMeasurements, saveMeasurement, seedMeasurementsIfEmpty } from './storage/measurementRepository';
 import { demanderPersistance } from './storage/persistance';
 import { enregistrerSemaineProgramme, lireSemaineProgramme } from './storage/programWeek';
+import { enregistrerProgrammeEdition, lireProgrammeEdition, type ProgramEdition } from './storage/programSelection';
 import { deleteSession, getActiveSession, listSessions, saveSession } from './storage/sessionRepository';
 import { playTimerChime, timerTitle, vibrateCourt, vibrateTimer } from './workout/alerts';
 import { serieAssiduite } from './workout/assiduite';
@@ -64,6 +68,11 @@ import {
 } from './workout/runner';
 import { totalsForWeek } from './workout/summary';
 
+const LoadsScreen = lazy(async () => ({ default: (await import('./components/screens/LoadsScreen')).LoadsScreen }));
+const WorkoutScreen = lazy(async () => ({
+  default: (await import('./components/screens/WorkoutScreen')).WorkoutScreen,
+}));
+const Studio = lazy(() => import('./performance/Studio'));
 const profileKey = 'coach-active-profile';
 const BilanScreen = lazy(async () => ({ default: (await import('./components/screens/BilanScreen')).BilanScreen }));
 const BlockReviewScreen = lazy(async () => ({
@@ -79,6 +88,15 @@ export default function App() {
     const saved = readLocalStorage(profileKey, () => undefined);
     return saved === 'ottman' || saved === 'laura' ? saved : null;
   });
+  const [programEdition, setProgramEdition] = useState<ProgramEdition>(() =>
+    profile ? lireProgrammeEdition(profile) : 1,
+  );
+  const getSelectedProgram = (
+    id: ProfileId,
+    week = 1,
+    loads?: ManualLoadOverrides,
+    durations?: ManualDurationOverrides,
+  ) => (programEdition === 3 ? getProgram3(id, week, loads, durations) : getProgram1(id, week, loads, durations));
 
   /**
    * L'accent de l'application suit le profil actif : corail pour Ottman, lilas
@@ -111,6 +129,7 @@ export default function App() {
   useEffect(() => {
     if (profile) {
       setAccent(lireAccent(profile));
+      setProgramEdition(lireProgrammeEdition(profile));
     }
   }, [profile]);
 
@@ -130,6 +149,8 @@ export default function App() {
   /** Semaine ouverte dans le bilan imprimable. */
   const [bilanTarget, setBilanTarget] = useState<WeeklyMeasurement | null>(null);
   const [selectedDay, setSelectedDay] = useState<WorkoutDay | null>(null);
+  const [panel, showPanel] = useState<Panel | null>(null);
+  const [omitted, omit] = useState<string[]>([]);
   const [pendingDay, setPendingDay] = useState<WorkoutDay | null>(null);
   const [restMultiplier, setRestMultiplier] = useState<number>(1.0);
   const [session, setSession] = useState<WorkoutSession | null>(null);
@@ -289,7 +310,7 @@ export default function App() {
         setSession(null);
         return;
       }
-      const prog = getProgram(profile, active.programWeek ?? week, loads, durations);
+      const prog = getSelectedProgram(profile, active.programWeek ?? week, loads, durations);
       const day = prog.days.find((item) => item.id === active.dayId);
       restoreWorkout(active, day);
     })();
@@ -367,9 +388,45 @@ export default function App() {
     return () => window.removeEventListener('pagehide', persistBeforePageHide);
   }, []);
 
+  const [options, changed] = useState(0);
+  const keepAwake = profile && preference(profile, 'keep') && screen === 'workout' && !session?.completedAt;
+  useEffect(() => {
+    const refresh = () => changed((n) => n + 1);
+    const open = (e: Event) => showPanel((e as CustomEvent<Panel>).detail);
+    const message = (e: Event) => {
+      setNotice((e as CustomEvent<string>).detail);
+      window.setTimeout(() => setNotice(''), 4000);
+    };
+    window.addEventListener('coach-options', refresh);
+    window.addEventListener('coach-studio', open);
+    window.addEventListener('coach-message', message);
+    return () => {
+      window.removeEventListener('coach-options', refresh);
+      window.removeEventListener('coach-studio', open);
+      window.removeEventListener('coach-message', message);
+    };
+  }, []);
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-still', !!profile && preference(profile, 'motion'));
+  }, [profile, options]);
+  useEffect(() => {
+    window.Coach6?.awake(Boolean(keepAwake));
+    return () => window.Coach6?.awake(false);
+  }, [keepAwake]);
+  const timer = session?.activeTimer;
+  useEffect(() => {
+    const notify =
+      profile &&
+      screen === 'workout' &&
+      preference(profile, 'rest') &&
+      timer?.kind === 'rest' &&
+      !timer.paused &&
+      !panel;
+    window.Coach6?.rest(notify ? timer.remainingSeconds : 0);
+  }, [profile, screen, timer, panel, options]);
   // Wake Lock résilient avec ré-acquisition automatique
   useEffect(() => {
-    if (screen !== 'workout') return;
+    if (!keepAwake || window.Coach6) return;
     let released = false;
     let sentinel: {
       release: () => Promise<void>;
@@ -387,6 +444,10 @@ export default function App() {
       if (!wakeLock || document.visibilityState !== 'visible' || released) return;
       try {
         sentinel = await wakeLock.request('screen');
+        if (released) {
+          await sentinel?.release();
+          return;
+        }
         sentinel?.addEventListener?.('release', () => {
           sentinel = null;
           if (!released && document.visibilityState === 'visible') {
@@ -414,7 +475,7 @@ export default function App() {
       sentinel = null;
       if (current) void current.release();
     };
-  }, [screen]);
+  }, [keepAwake]);
 
   /**
    * Enregistrement d'un point hebdomadaire.
@@ -475,7 +536,7 @@ export default function App() {
       setIsResting(false);
       return;
     }
-    const program = getProgram(id, active.programWeek ?? week, loads, durations);
+    const program = getSelectedProgram(id, active.programWeek ?? week, loads, durations);
     const day = program.days.find((item) => item.id === active.dayId);
     restoreWorkout(active, day);
   };
@@ -514,7 +575,7 @@ export default function App() {
     setHistory(targetHistory);
     setExerciseSheetId(null);
     if (active) {
-      const targetProgram = getProgram(target, active.programWeek ?? targetWeek, targetLoads, targetDurations);
+      const targetProgram = getSelectedProgram(target, active.programWeek ?? targetWeek, targetLoads, targetDurations);
       restoreWorkout(
         active,
         targetProgram.days.find((item) => item.id === active.dayId),
@@ -541,7 +602,7 @@ export default function App() {
   if (!profile) return <ProfileChooser onChoose={chooseProfile} />;
 
   const effectiveManualLoads = manualLoadsProfile === profile ? manualLoads : undefined;
-  const program = getProgram(profile, programWeek, effectiveManualLoads, manualDurations);
+  const program = getSelectedProgram(profile, programWeek, effectiveManualLoads, manualDurations);
 
   const changeProgramWeek = (week: number) => {
     if (session && !session.completedAt) {
@@ -554,31 +615,27 @@ export default function App() {
   };
 
   const handleInitiateStart = (day: WorkoutDay) => {
+    omit([]);
     setPendingDay(day);
   };
 
-  const saveManualLoads = async (loads: ManualLoadOverrides) => {
-    if (!profile) return;
-    setManualLoads(loads);
-    setManualLoadsProfile(profile);
+  const saveProgram = async (loads: ManualLoadOverrides, durations: ManualDurationOverrides) => {
+    if (!profile || manualLoadsProfile !== profile) return false;
+    const generation = profileGeneration.current;
     try {
-      await enregistrerChargesPersonnalisees(profile, loads);
-      setNotice('Charges personnalisées enregistrées. L’historique reste inchangé.');
+      await db.transaction('rw', db.preferences, async () => {
+        await enregistrerChargesPersonnalisees(profile, loads);
+        await enregistrerDureesPersonnalisees(profile, durations);
+      });
+      if (generation !== profileGeneration.current) return false;
+      setManualLoads(loads);
+      setManualDurations(durations);
+      setNotice('Charges et durées personnalisées enregistrées. L’historique reste inchangé.');
       window.setTimeout(() => setNotice(''), 4000);
+      return true;
     } catch {
       onStorageFailure();
-    }
-  };
-
-  const saveManualDurations = async (durations: ManualDurationOverrides) => {
-    if (!profile) return;
-    setManualDurations(durations);
-    try {
-      await enregistrerDureesPersonnalisees(profile, durations);
-      setNotice('Durées personnalisées enregistrées. L’historique reste inchangé.');
-      window.setTimeout(() => setNotice(''), 4000);
-    } catch {
-      onStorageFailure();
+      return false;
     }
   };
 
@@ -603,6 +660,7 @@ export default function App() {
     }
 
     const fresh = createRunner(pendingDay, profile, programWeek);
+    if (omitted.length) fresh.skippedExerciseIds = omitted;
     setSelectedDay(pendingDay);
     setRestMultiplier(multiplier);
     setSession(fresh);
@@ -618,7 +676,7 @@ export default function App() {
 
   const resumeWorkout = () => {
     if (!session) return;
-    const sessionProgram = getProgram(
+    const sessionProgram = getSelectedProgram(
       profile,
       session.programWeek ?? programWeek,
       effectiveManualLoads,
@@ -964,6 +1022,7 @@ export default function App() {
       setSession(updated);
       await withStorageGuard(saveSession(updated), onStorageFailure, undefined);
       await refreshHistory(profile);
+      void saveAutomatically(updated);
     }
     setExitPromptOpen(false);
     setScreen('home');
@@ -1096,34 +1155,38 @@ export default function App() {
       )}
 
       {screen === 'workout' && selectedDay && session && (
-        <WorkoutScreen
-          renderTopBar={renderTopBar}
-          restMultiplier={restMultiplier}
-          profile={profile}
-          day={selectedDay}
-          session={session}
-          history={history}
-          resting={isResting}
-          restSeconds={restSeconds}
-          /* Seuls les panneaux ouverts dans l'application suspendent le chrono.
+        <Suspense fallback={<p role="status">Chargement de la séance…</p>}>
+          <WorkoutScreen
+            renderTopBar={renderTopBar}
+            restMultiplier={restMultiplier}
+            profile={profile}
+            day={selectedDay}
+            session={session}
+            history={history}
+            resting={isResting}
+            restSeconds={restSeconds}
+            /* Seuls les panneaux ouverts dans l'application suspendent le chrono.
              Le passage en arrière-plan, lui, ne l'arrête plus : le temps réel
              continue de s'écouler (voir ExerciseTimer et RestTimer). */
-          timerSuspended={Boolean(tutorialId || alternativeId || exerciseSheetId || exitPromptOpen || abandonOpen)}
-          modalOpen={Boolean(tutorialId || alternativeId || exerciseSheetId)}
-          onTimerStateChange={handleTimerStateChange}
-          onTimerDone={notifyTimerDone}
-          onCompleteSet={finishSet}
-          onTutorial={setTutorialId}
-          onOpenExercise={setExerciseSheetId}
-          onAlternative={setAlternativeId}
-          onSkipExercise={() => void passerExercice()}
-          onDeferExercise={() => void reporterExercice()}
-          onRevertAlternative={revertAlternative}
-          onJumpToExercise={(identifiant) => void allerAExercice(identifiant)}
-          onUndoSet={() => void annulerDerniereSerie()}
-          onSessionChange={(updated) => void correctCompletedSession(updated)}
-          onFinish={finishWorkout}
-        />
+            timerSuspended={Boolean(
+              panel || tutorialId || alternativeId || exerciseSheetId || exitPromptOpen || abandonOpen,
+            )}
+            modalOpen={Boolean(panel || tutorialId || alternativeId || exerciseSheetId)}
+            onTimerStateChange={handleTimerStateChange}
+            onTimerDone={notifyTimerDone}
+            onCompleteSet={finishSet}
+            onTutorial={setTutorialId}
+            onOpenExercise={setExerciseSheetId}
+            onAlternative={setAlternativeId}
+            onSkipExercise={() => void passerExercice()}
+            onDeferExercise={() => void reporterExercice()}
+            onRevertAlternative={revertAlternative}
+            onJumpToExercise={(identifiant) => void allerAExercice(identifiant)}
+            onUndoSet={() => void annulerDerniereSerie()}
+            onSessionChange={(updated) => void correctCompletedSession(updated)}
+            onFinish={finishWorkout}
+          />
+        </Suspense>
       )}
 
       {screen === 'history' && (
@@ -1183,6 +1246,11 @@ export default function App() {
       {screen === 'settings' && (
         <SettingsScreen
           profile={profile}
+          programEdition={programEdition}
+          onProgramEditionChange={(edition) => {
+            setProgramEdition(edition);
+            enregistrerProgrammeEdition(profile, edition);
+          }}
           accent={accent}
           onAccentChange={changerAccent}
           sauvegarde={
@@ -1209,17 +1277,18 @@ export default function App() {
         />
       )}
       {screen === 'loads' && profile && (
-        <LoadsScreen
-          profile={profile}
-          manualLoads={manualLoadsProfile === profile ? manualLoads : {}}
-          manualDurations={manualDurations}
-          prescribedProgram={getProgram(profile, programWeek)}
-          programWeek={programWeek}
-          onProgramWeekChange={changeProgramWeek}
-          onNotice={setNotice}
-          onSave={saveManualLoads}
-          onSaveDurations={saveManualDurations}
-        />
+        <Suspense fallback={<p role="status">Chargement du programme…</p>}>
+          <LoadsScreen
+            profile={profile}
+            manualLoads={manualLoadsProfile === profile ? manualLoads : {}}
+            manualDurations={manualDurations}
+            prescribedProgram={getSelectedProgram(profile, programWeek)}
+            programWeek={programWeek}
+            onProgramWeekChange={changeProgramWeek}
+            onNotice={setNotice}
+            onSave={saveProgram}
+          />
+        </Suspense>
       )}
 
       {/* Le bilan et la revue de bloc sont des documents : aucune navigation ne doit apparaître dessus. */}
@@ -1306,6 +1375,24 @@ export default function App() {
         />
       )}
 
+      {panel && (
+        <Suspense fallback={<div className="toast">Chargement…</div>}>
+          <Studio
+            key={profile}
+            panel={panel}
+            showTutorial={setTutorialId}
+            program={program}
+            history={history}
+            session={screen === 'workout' ? (session ?? undefined) : undefined}
+            close={() => showPanel(null)}
+            start={(day, skipped) => {
+              showPanel(null);
+              omit(skipped);
+              setPendingDay(day);
+            }}
+          />
+        </Suspense>
+      )}
       {pendingDay && (
         <EnergyCheckinModal
           day={pendingDay}

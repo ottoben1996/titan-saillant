@@ -48,6 +48,9 @@
   --measure-reading: 68ch;
   --measure-wide: 72rem;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Zone d'appui téléphone. Le dessin peut rester plus petit, la cible reste
+     confortable pour le doigt et respecte la recommandation Material. */
+  --touch-target: 48px;
   /* Invariants: --measure-wide stays <= 72rem, --fs-12 is the title cap,
      and --sp-14 is the spacing cap. Keep these bounds when extending tokens. */
   --line: rgb(255 255 255 / 0.08);

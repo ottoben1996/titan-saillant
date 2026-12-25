@@ -29,7 +29,7 @@ export async function ouvrirProfil(page: Page, nom: 'Ottman' | 'Laura' = 'Ottman
 }
 
 /** Navigue par la barre du bas, seule navigation persistante. */
-export async function allerA(page: Page, onglet: 'Aujourd’hui' | 'Progrès' | 'Profil') {
+export async function allerA(page: Page, onglet: 'Aujourd’hui' | 'Programme' | 'Progrès' | 'Profil') {
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: onglet }).click();
 }
 

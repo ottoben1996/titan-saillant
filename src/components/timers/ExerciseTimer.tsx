@@ -221,7 +221,8 @@ export function ExerciseTimer({
     setSmoothPart(part);
     const reduced =
       typeof window !== 'undefined' &&
-      (document.documentElement.dataset.perf === 'bas' ||
+      (document.documentElement.hasAttribute('data-still') ||
+        document.documentElement.dataset.perf === 'bas' ||
         (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
     if (!enCours || suspended || durationSeconds <= 0 || reduced || typeof requestAnimationFrame !== 'function') return;
 

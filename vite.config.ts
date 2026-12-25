@@ -9,12 +9,16 @@ export default defineConfig(({ command, mode }) => ({
   // l'APK : un build `--mode apk` écrit donc des chemins absolus sans préfixe.
   // VITE_BASE garde la possibilité de cibler explicitement un autre hébergement.
   base: process.env.VITE_BASE ?? (command === 'build' ? (mode === 'apk' ? '/' : '/titan-saillant/') : '/'),
+  build: { outDir: mode === 'apk' ? 'android/app/build/coach-web' : 'dist' },
   // Version injectée au build : affichée dans Réglages pour vérifier d'un coup
   // d'œil quelle version tourne réellement sur l'appareil.
   define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     VitePWA({
+      // L'APK contient déjà tous les fichiers hors ligne. Retirer l'ancien
+      // service worker pour qu'une mise à jour lise les ressources embarquées.
+      selfDestroying: mode === 'apk',
       registerType: 'autoUpdate',
       manifest: false,
       injectRegister: false,

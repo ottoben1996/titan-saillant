@@ -97,25 +97,6 @@ const timed = (
   });
 };
 
-const cardioExercise = (
-  id: string,
-  name: string,
-  repetitions: number | undefined,
-  seconds: number | undefined,
-  loadLabel: string,
-  restSeconds: number | undefined,
-  circuitId: string,
-  loadKg?: number,
-) =>
-  exercise({
-    id,
-    name,
-    kind: seconds === undefined ? 'strength' : 'timed',
-    circuitId,
-    restAfterSeconds: restSeconds,
-    sets: Array.from({ length: 3 }, () => ({ repetitions, durationSeconds: seconds, loadLabel, restSeconds, loadKg })),
-  });
-
 function plan(
   profileId: ProfileId,
   week = 1,
@@ -208,6 +189,38 @@ function plan(
     warmup,
     cooldown: cooldownFastWalk,
   });
+  const cardioExercise = (
+    id: string,
+    name: string,
+    repetitions: number | undefined,
+    seconds: number | undefined,
+    loadLabel: string,
+    restSeconds: number | undefined,
+    circuitId: string,
+    loadKg?: number,
+  ) => {
+    const personal =
+      seconds === undefined ? manualLoads?.[id]?.[activeWeek - 1] : manualDurations?.[id]?.[activeWeek - 1];
+    if (typeof personal === 'number' && Number.isFinite(personal)) {
+      if (seconds === undefined && personal >= 0) loadKg = personal;
+      if (seconds !== undefined && personal > 0) seconds = personal;
+    }
+    return exercise({
+      id,
+      name,
+      kind: seconds === undefined ? 'strength' : 'timed',
+      circuitId,
+      restAfterSeconds: restSeconds,
+      sets: Array.from({ length: 3 }, () => ({
+        repetitions,
+        durationSeconds: seconds,
+        loadLabel,
+        restSeconds,
+        loadKg,
+      })),
+    });
+  };
+
   const dayBExercises = Object.freeze([
     cardioExercise('air-squat-pdf', 'Air squat', 10, undefined, 'PDC', undefined, 'renfo-lower'),
     cardioExercise('gainage-pont-pdf', 'Gainage pont', 15, undefined, 'PDC', 30, 'renfo-lower'),

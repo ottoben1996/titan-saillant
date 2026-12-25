@@ -1,0 +1,49 @@
+@keyframes six-metal {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+@keyframes six-burst {
+  from {
+    transform: scale(0.55);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pr-celebration-card,
+  .journey[data-promoted="true"],
+  .rank-promotions {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .pr-celebration-card:after,
+  .rank-promotions:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(112deg, transparent 38%, #ffffff38 48%, transparent 55%) 0 0 / 250% 100%;
+    animation: six-metal 1.15s ease-out;
+  }
+  .journey[data-promoted="true"]:after,
+  .rank-promotions:before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    left: 0;
+    top: 0;
+    width: 100px;
+    height: 100px;
+    background: repeating-conic-gradient(var(--accent) 0deg 4deg, transparent 5deg 30deg);
+    mask-image: radial-gradient(transparent 46%, black 47% 54%, transparent 55%);
+    animation: six-burst 0.82s ease-out both;
+  }
+}

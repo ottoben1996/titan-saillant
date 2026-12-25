@@ -13,6 +13,6 @@ import { type RefCallback, useCallback } from 'react';
  */
 export function useListeAnimee(): RefCallback<HTMLElement> {
   return useCallback((element: HTMLElement | null) => {
-    if (element) autoAnimate(element);
+    if (element && !document.documentElement.hasAttribute('data-still')) autoAnimate(element);
   }, []);
 }

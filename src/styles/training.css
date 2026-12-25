@@ -1,0 +1,337 @@
+.training-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+.training-tools .workout-progress {
+  flex: 1;
+  align-content: center;
+  gap: var(--sp-4);
+}
+.workout-progress-texte {
+  display: flex;
+  justify-content: space-between;
+}
+.workout-progress-texte b,
+.workout-heading-ligne .eyebrow,
+.prescription-main strong {
+  color: var(--accent);
+}
+.workout-progress .progress-track {
+  height: 6px;
+}
+.progress-track i {
+  transform-origin: left;
+}
+.technique {
+  min-height: 44px;
+  padding: 0 var(--sp-6);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-3);
+  font-weight: 580;
+}
+.technique svg {
+  color: var(--accent);
+}
+.workout-content .workout-heading h1 {
+  justify-self: start;
+  max-width: calc(100% - var(--sp-3));
+}
+.workout-content .workout-heading h1,
+.completion-head h1 {
+  font: clamp(1.75rem, 8vw, 2.7rem) / 1.2 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0;
+  padding-left: var(--sp-1);
+  transform: skew(-5deg);
+  transform-origin: bottom left;
+}
+.workout-content .prescription-card.compact:not(.repose) {
+  background: linear-gradient(110deg, var(--surface-1) 54%, rgb(var(--accent-rgb) / 0.1));
+}
+.workout-content .prescription-card.compact::after {
+  background: repeating-linear-gradient(110deg, transparent 0 9px, rgb(var(--accent-rgb) / 0.07) 9px 13px);
+  mask-image: linear-gradient(90deg, transparent 55%, black);
+}
+.training-meter {
+  display: none;
+}
+.workout-content .tempo-anneau svg {
+  overflow: visible;
+}
+.workout-content .prescription-main span,
+.workout-content .stepper-label,
+.app-shell .settings-list small {
+  color: var(--text-2);
+}
+@media (min-height: 750px) {
+  .workout-content {
+    gap: var(--sp-8);
+  }
+  .workout-content .prescription-card.compact:not(.repose) {
+    padding: var(--sp-11);
+  }
+  .workout-content .prescription-main strong {
+    font-size: clamp(2.6rem, 12vw, 3.3rem);
+  }
+}
+.workout-shell {
+  padding-bottom: 0;
+}
+.workout-shell .topbar {
+  padding-block: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-3);
+}
+@media (max-width: 740px) {
+  .workout-content .exercise-timer + .prescription-card.compact {
+    padding: var(--sp-6) var(--sp-8);
+  }
+  .exercise-timer:has(.leg-sequence) + .prescription-card > .eyebrow:not(:has(.report-chip)) {
+    display: none;
+  }
+  .workout-content .exercise-timer + .prescription-card.compact .prescription-main {
+    flex-wrap: wrap;
+    margin: 0;
+    gap: var(--sp-3);
+  }
+  .exercise-timer + .prescription-card.compact .prescription-main strong {
+    font-size: var(--fs-9);
+    letter-spacing: -0.02em;
+  }
+  .workout-content .tempo-anneau {
+    width: clamp(182px, min(72vw, 100dvh - 485px - env(safe-area-inset-top) - var(--safe-bottom)), 290px);
+  }
+}
+@media (max-width: 740px) and (max-height: 700px) {
+  .tempo-anneau-texte .eyebrow {
+    font-size: var(--fs-3);
+  }
+  .workout-content .exercise-timer {
+    gap: var(--sp-4);
+    padding: var(--sp-4);
+  }
+  .workout-content .exercise-timer + .prescription-card.compact {
+    padding: var(--sp-4) var(--sp-6);
+    gap: var(--sp-1);
+  }
+}
+@media (max-width: 355px) {
+  .workout-content .action-bar {
+    font-size: var(--fs-4);
+    padding-inline: var(--sp-3);
+    gap: var(--sp-3);
+  }
+}
+@media (max-height: 620px) {
+  .workout-content .exercise-timer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+  }
+  .exercise-timer .leg-sequence {
+    grid-column: 1 / -1;
+  }
+  .workout-content .timer-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2);
+  }
+  .workout-content .timer-actions button {
+    min-height: 54px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .workout-content .workout-heading {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .workout-content .workout-heading h1 {
+    font-size: var(--fs-9);
+  }
+  .workout-content .exercise-timer {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    padding: 0;
+  }
+  .exercise-timer .leg-sequence {
+    grid-column: 2;
+  }
+  .workout-content .tempo-anneau {
+    grid-area: 1 / 1 / 3 / 2;
+    width: clamp(150px, 100dvh - 200px, 240px);
+  }
+  .workout-content .timer-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-self: center;
+  }
+}
+@media (min-width: 940px) and (min-height: 580px) {
+  .workout-shell:has(.training-meter) {
+    max-width: var(--measure-wide);
+    margin: auto;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    column-gap: var(--sp-14);
+  }
+  .workout-shell > :is(.topbar, .storage-alert) {
+    grid-column: 1 / -1;
+  }
+  .training-meter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: clamp(var(--sp-14), 10vh, 8rem);
+    gap: var(--sp-5);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .training-meter strong {
+    color: var(--text-1);
+    font: clamp(1.65rem, 2.6vw, 2.35rem) / 1.25 var(--font-display);
+    text-transform: uppercase;
+    transform: skew(-6deg);
+  }
+  .training-gauge {
+    margin-top: var(--sp-11);
+    display: grid;
+    position: relative;
+    aspect-ratio: 1;
+    width: min(80%, 42vh);
+    align-content: center;
+    justify-items: center;
+    color: var(--text-2);
+  }
+  .training-gauge svg {
+    width: 100%;
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+    color: var(--surface-2);
+  }
+  .training-gauge circle:last-child {
+    color: var(--accent);
+  }
+  .training-gauge b {
+    font-size: clamp(2.3rem, 7vh, 4rem);
+    color: var(--text-1);
+    letter-spacing: -0.05em;
+  }
+}
+@keyframes dial-in {
+  from {
+    opacity: 0;
+    rotate: -45deg;
+    scale: 0.84;
+  }
+}
+@keyframes speed-line {
+  from {
+    translate: -110% 0;
+  }
+  to {
+    translate: 110% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .training-gauge svg {
+    animation: dial-in 550ms var(--lift);
+  }
+  .training-gauge circle:last-child {
+    transition: stroke-dashoffset 550ms var(--lift);
+  }
+  .workout-progress .progress-track i {
+    transition: transform 450ms var(--lift);
+  }
+  .workout-heading h1 {
+    animation: strike 320ms var(--lift);
+  }
+  .action-bar.validee {
+    overflow: hidden;
+    position: relative;
+  }
+  .action-bar.validee::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / 0.6), transparent 75%);
+    pointer-events: none;
+    animation: speed-line 320ms ease-out both;
+  }
+  .completion-icon {
+    animation: punch 430ms var(--ressort-vif);
+  }
+}
+
+.workout-forecast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-3);
+  font-variant-numeric: tabular-nums;
+}
+.workout-forecast button {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+.coach-reason {
+  font-size: var(--fs-3);
+  color: var(--text-2);
+}
+.coach-reason summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.workout-content[data-focused] :is(.log-card-heading, .warmup-ramp-wrapper, .rank-preview, .technique) {
+  display: none;
+}
+.workout-content[data-focused] .training-tools {
+  grid-template-columns: 1fr;
+}
+.workout-content[data-focused] .prescription-card.compact:not(.repose) {
+  padding-block: var(--sp-5);
+  gap: var(--sp-3);
+}
+
+.workout-content .barre-validation:has(.input-error) {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-2);
+}
+.input-error {
+  color: var(--text-1);
+  font-size: var(--fs-3);
+  text-align: center;
+}
+.workout-content .stepper-rapide .stepper-input[aria-invalid="true"] {
+  outline: 2px solid var(--danger);
+}
+@media (max-height: 700px) {
+  .workout-content .log-card.compact:not(:has([aria-label^="Durée"])) .log-card-heading {
+    display: none;
+  }
+  .workout-content .stepper-rapide {
+    gap: var(--sp-4);
+  }
+  .workout-content .stepper-rapide .stepper-group {
+    gap: var(--sp-1);
+  }
+  .workout-content .log-card.compact {
+    padding-top: var(--sp-2);
+  }
+  .workout-content .rest-card .rest-actions button {
+    padding: var(--sp-3);
+    font-size: var(--fs-3);
+  }
+}

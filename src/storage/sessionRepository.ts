@@ -28,6 +28,14 @@ export async function deleteSession(sessionId: string) {
 }
 
 export async function deleteProfileData(profileId: ProfileId) {
+  const { gallery } = await import('./localPhotos');
+  await gallery.where('id').startsWith(`${profileId}:`).delete();
+  if (typeof window !== 'undefined') {
+    window.Coach6?.forget(profileId);
+    window.localStorage.removeItem(`coach6-title:${profileId}`);
+    for (const key of ['motion', 'rest', 'loud', 'keep', 'voice'])
+      window.localStorage.removeItem(`coach6:${profileId}:${key}`);
+  }
   await deleteProfileMeasurements(profileId);
   await db.sessions.where('profileId').equals(profileId).delete();
   await db.preferences.where('profileId').equals(profileId).delete();

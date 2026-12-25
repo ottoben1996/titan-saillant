@@ -92,7 +92,6 @@ export function SessionPlanSheet({
                   type="button"
                   className={`session-plan-item${isCurrent ? ' current' : ''}${isDone ? ' done' : ''}${joignable ? ' reachable' : ''}`}
                   aria-current={isCurrent ? 'step' : undefined}
-                  aria-label={joignable ? `Aller à ${exercise.name}` : undefined}
                   onClick={joignable ? aller : undefined}
                   disabled={!joignable}
                 >
@@ -103,7 +102,10 @@ export function SessionPlanSheet({
                     <span className="session-plan-phase">
                       {phaseLabelFor(exercise)} · {state}
                     </span>
-                    <strong>{exercise.name}</strong>
+                    <strong>
+                      {joignable && <span className="sr-only">Aller à </span>}
+                      {exercise.name}
+                    </strong>
                     <small>{prescriptionSummary(exercise)}</small>
                   </span>
                   <span className="session-plan-progress">

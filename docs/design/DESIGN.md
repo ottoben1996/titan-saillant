@@ -1,6 +1,6 @@
 # Contrat de design — Coach Ottman & Laura
 
-Version 1.1 — 19 octobre 2026. Recalé sur la version **publiée sur GitHub
+Version 1.2 — 4 décembre 2026. Recalé sur la version **publiée sur GitHub
 Pages** (commit `73da6345`) après la bascule depuis l'ancienne lignée `master`.
 
 Périmètre : l'application Coach Ottman & Laura telle qu'elle est publiée. Le
@@ -39,6 +39,7 @@ doute : les jetons d'abord, ce document ensuite, le reste après. Aucune valeur
 | Jeton | Valeur | Usage |
 |---|---|---|
 | `--surface-0` / `--surface-1` / `--surface-2` | `#08090b` / `#15171a` / `#1e2125` | fond, cartes, surfaces posées |
+| `--verre-teinte` / `--verre-flou` | translucide sombre / `blur(24px) saturate(135%)` | barres flottantes et navigation |
 | `--line` / `--line-strong` | blanc à 8 % / 15 % | séparation discrète, état survolé |
 | `--text-1` / `--text-2` / `--text-3` | `#f5f5f7` / `#aeaeb5` / `#98989f` | lecture, secondaire, indicatif |
 | `--accent` (+ `--accent-rgb`, `--accent-ink`) | `#a8f04a` Ottman, `#d7b8ff` Laura | actions et état actif uniquement |
@@ -58,6 +59,10 @@ Règles :
 - Pas de dégradé décoratif, pas de texte en dégradé. La hiérarchie se fait par
   la taille et l'espace, pas par la couleur.
 - Une seule carte accentuée par écran (la métrique mise en avant).
+- Le verre est une matière fonctionnelle, pas un fond généralisé : le flou réel
+  est limité aux barres flottantes et à la navigation. Les cartes de contenu
+  restent translucides ou opaques sans `backdrop-filter` pour préserver le
+  contraste et la fluidité sur téléphone.
 
 ## 3. Typographie
 
@@ -180,8 +185,8 @@ tant qu'un de ces états est absent :
 ## 10. Interdits
 
 - Emoji dans l'interface ou les commentaires de code.
-- Texte ou bouton en dégradé, verre décoratif partout (un seul usage admis par
-  écran, et coupé en mode bridé).
+- Texte ou bouton en dégradé, verre décoratif sans fonction. Le verre fonctionnel
+  des barres et des feuilles est coupé en mode bridé et reçoit un fond opaque.
 - Animation en boucle, défilement détourné, curseur personnalisé.
 - Dépendance nouvelle non mesurée : la question n'est pas « est-ce que ça
   marche ? » mais « qu'est-ce que ça coûte et qu'est-ce qu'on retire ? ».

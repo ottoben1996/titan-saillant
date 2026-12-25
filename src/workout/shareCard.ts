@@ -98,6 +98,8 @@ export async function shareSessionCard(options: {
   summary: SessionSummary;
   prs: readonly SessionPR[];
   muscles: readonly string[];
+  score?: { earned: number; label: string };
+  promotions?: readonly string[];
 }): Promise<'shared' | 'downloaded' | 'unavailable'> {
   if (typeof document === 'undefined') return 'unavailable';
   const canvas = document.createElement('canvas');
@@ -194,7 +196,7 @@ export async function shareSessionCard(options: {
 
     ctx.fillStyle = card.highlight ? accent : '#f5f5f7';
     ctx.font = '800 58px ui-rounded, -apple-system, "Inter Variable", system-ui, sans-serif';
-    ctx.fillText(card.value, x + 36, y + 174);
+    ctx.fillText(card.value, x + 36, y + 174, w - 72);
   });
 
   // 4. Records personnels (si battus)
@@ -218,8 +220,27 @@ export async function shareSessionCard(options: {
       `${top.name.slice(0, 26)} · ${formatLoadKg(top.loadKg)} kg (+${formatLoadKg(top.deltaKg)} kg)`,
       128,
       cursorY + 138,
+      824,
     );
     cursorY += 248;
+  }
+
+  if (options.score?.earned) {
+    ctx.fillStyle = accent;
+    ctx.font = '800 44px system-ui, sans-serif';
+    ctx.fillText(`+${options.score.earned} XP   ·   Rang général ${options.score.label}`, 88, cursorY + 44, 904);
+    cursorY += 80;
+    if (options.promotions?.length) {
+      ctx.fillStyle = '#f5f5f7';
+      ctx.font = '600 30px system-ui, sans-serif';
+      ctx.fillText(
+        options.promotions[0] + (options.promotions.length > 1 ? `   +${options.promotions.length - 1} autre(s)` : ''),
+        88,
+        cursorY + 30,
+        904,
+      );
+      cursorY += 68;
+    }
   }
 
   // 5. Muscles sollicités
@@ -238,6 +259,7 @@ export async function shareSessionCard(options: {
         pillX = 88;
         pillY += 74;
       }
+      if (pillY + 56 > 1760) break;
       drawRoundedRect(ctx, pillX, pillY, pillW, 56, 28);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.fill();
