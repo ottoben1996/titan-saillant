@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F0E">
+<title>Titan · l'application Android</title>
+<style>
+  :root { color-scheme: dark; --bg:#0B0F0E; --card:#121816; --edge:#1F2A26; --ink:#F4F7F3; --soft:#9AA8A1; --accent:#B8F36B; --night:#0B0F0E; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; background: var(--bg); color: var(--ink); }
+  body { font: 16px/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; padding: 32px 20px 48px; }
+  main { max-width: 520px; margin: 0 auto; }
+  .logo { width: 72px; height: 72px; display:block; margin: 8px 0 18px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.02em; font-weight: 800; }
+  h1 span { display:block; font-size: 14px; letter-spacing: 0.14em; color: var(--accent); font-weight: 700; margin-bottom: 6px; text-transform: uppercase; }
+  p.lead { color: var(--soft); margin: 0 0 26px; font-size: 17px; }
+  .download { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:64px;
+    background: var(--accent); color: var(--night); text-decoration:none; border-radius: 22px; font-weight: 800; font-size: 18px;
+    padding: 14px 20px; }
+  .download:active { transform: scale(.985); }
+  .download small { display:block; font-weight: 600; font-size: 13px; opacity:.75; }
+  .download svg { flex: none; }
+  .meta { color: var(--soft); font-size: 13px; margin: 12px 2px 30px; }
+  ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  li { background: var(--card); border: 1px solid var(--edge); border-radius: 20px; padding: 16px 18px; display: flex; gap: 14px; }
+  li b { color: var(--accent); font-size: 18px; min-width: 22px; font-weight: 800; }
+  li p { margin: 0; }
+  li p strong { display: block; margin-bottom: 2px; }
+  li p em { color: var(--soft); font-style: normal; font-size: 14px; }
+  h2 { font-size: 19px; margin: 34px 0 12px; }
+  .note { color: var(--soft); font-size: 14px; margin: 14px 0 0; }
+  .web { display:inline-block; margin-top: 30px; color: var(--accent); text-decoration: none; font-weight: 700; }
+  code { font-size: 12px; color: var(--soft); word-break: break-all; }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="icon.svg" alt="Titan">
+  <h1><span>Titan · Programme 3</span>L'application pour ton téléphone Android</h1>
+  <p class="lead">Les séances, le chrono, les charges et la progression — au même endroit, sur ton téléphone.</p>
+
+  <a class="download" href="android/Titan-Programme-3-Kotlin-1.6.2.apk" download="Titan-1.6.2.apk">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
+    <span>Télécharger l'application<small>Android 8 ou plus récent · 2,7 Mo · version 1.6.2</small></span>
+  </a>
+  <p class="meta">Signature Titan Programme 3 · SHA-256 <code>837c415075141645aab9075594d637e97104a2d75af92d13dced31250243ef23</code></p>
+
+  <h2>Pour l'installer, en 3 étapes</h2>
+  <ol>
+    <li><b>1</b><p><strong>Appuie sur « Télécharger l'application ».</strong><em>Le fichier peut arriver dans « Téléchargements » ou dans la barre de notifications.</em></p></li>
+    <li><b>2</b><p><strong>Android demande d'autoriser l'installation.</strong><em>Appuie sur « Paramètres », active « Installer des applis inconnues » pour le navigateur, puis reviens et appuie sur « Installer ».</em></p></li>
+    <li><b>3</b><p><strong>Ouvre Titan, c'est fait.</strong><em>Si une version est déjà installée, la mise à jour se pose par-dessus : tes séances et tes mesures sont conservées.</em></p></li>
+  </ol>
+
+  <p class="note">Tes séances restent sur cet appareil, sans compte. Pense à exporter de temps en temps une copie dans Réglages → Sauvegardes.</p>
+
+  <a class="web" href="./">Ou ouvrir la version navigateur de Titan →</a>
+</main>
+</body>
+</html>
