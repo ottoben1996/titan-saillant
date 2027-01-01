@@ -1,0 +1,123 @@
+.suivi {
+  width: min(100%, 560px);
+  margin-inline: auto;
+  padding: 12px 20px 20px;
+  min-width: 0;
+}
+.suivi button,.suivi-dialog button {cursor:pointer}
+.suivi button:focus-visible,.suivi-dialog button:focus-visible {outline:2px solid var(--lime);outline-offset:3px}
+.suivi button:disabled,.suivi-dialog button:disabled {opacity:.5;cursor:default}
+.suivi h1,.suivi h2,.suivi p,.suivi-dialog h2,.suivi-dialog p {margin:0}
+.suivi h1 {font-size:30px;font-weight:840;letter-spacing:-.8px;line-height:1.08}
+.suivi h2,.suivi-dialog h2 {font-size:16px;font-weight:800;line-height:1.15}
+.suivi p,.suivi-dialog p,.suivi small,.suivi-dialog small {font-size:13px;color:var(--muted);line-height:1.35}
+.suivi-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px;min-height:40px}
+.suivi-head h1 {min-width:0}
+.suivi-head:has(>.suivi-round) {justify-content:start}
+.suivi-actions {display:flex;align-items:center;border:1px solid #2b2d32;border-radius:100px;background:var(--surface);height:40px;flex-shrink:0}
+.suivi-actions button {display:flex;align-items:center;justify-content:center;gap:7px;min-width:40px;height:40px;padding-inline:12px;color:#eee;font-size:13px;font-weight:750}
+.suivi-actions button:last-child {padding-inline:14px}
+.suivi-actions button:not(:last-child) {color:var(--muted);position:relative}
+.suivi-actions button:not(:last-child)::after {content:"";position:absolute;right:0;height:18px;border-right:1px solid #363940}
+.suivi-actions button:last-child svg {color:var(--lime)}
+.suivi-stack {display:grid;gap:12px}
+.suivi-card {padding:17px 16px 16px;border:1px solid #2b2d31;border-radius:22px;background:var(--surface);min-width:0}
+.suivi-card h2 + p {margin-top:5px}
+.suivi-card > p + p {margin-top:9px}
+.suivi-checks {display:grid;margin-top:8px;gap:0}
+.suivi-checks button,.suivi-row,.suivi-links a {display:flex;align-items:center;text-align:left;gap:12px;min-height:43px;width:100%;font-size:13px}
+.suivi-checks button {min-height:36px}
+.suivi-checks svg,.suivi-row svg,.suivi-links svg {color:var(--muted);flex:none}
+.suivi-checks button svg:last-child,.suivi-row svg:last-child:not(:first-child) {margin-left:auto}
+.suivi-hero-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.suivi-hero-pair > * {background:var(--surface);border-radius:22px;min-height:139px;padding:17px 18px;display:grid;align-content:start;gap:10px;text-align:left}
+.suivi-hero-pair span,.suivi-date small {font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--muted)}
+.suivi-hero-pair strong {font-size:27px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.suivi-hero-pair strong small {font-size:12px;font-weight:650}
+.suivi-hero-pair strong + small {margin-top:-6px}
+.suivi-chips,.suivi-profile-pills {display:flex;flex-wrap:wrap;gap:8px;margin-block:16px 14px}
+.suivi-chips button,.suivi-profile-pills button,.suivi-outline {padding:8px 13px;border:1px solid #44444d;border-radius:9px;background:#16171b;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:700;min-height:38px}
+.suivi-chips button[aria-pressed=true] {background:var(--lime);color:#111709;border-color:transparent}
+.suivi-score {display:block;margin-top:9px;font:32px/1.1 var(--display,Anton,sans-serif);color:var(--lime)}
+.suivi-table {width:100%;font-size:13px;border-collapse:collapse}
+.suivi-table th,.suivi-table td {padding:8px 3px;text-align:center}
+.suivi-table th {color:var(--muted);font-weight:650;font-size:12px}
+.suivi-table th[scope=row] {text-align:left}
+.suivi-table td {font-weight:800}
+.suivi-profile-cover {border-radius:24px;min-height:218px;background-position:center 33%;background-size:cover;padding:14px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end}
+.suivi-profile-cover > div {align-self:stretch;display:flex;align-items:center;gap:13px}
+.suivi-profile-cover img {border:2px solid var(--lime);border-radius:50%;object-fit:cover}
+.suivi-profile-cover h1 {font-size:25px}
+.suivi-profile-cover p {margin-top:4px}
+.suivi-round {display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:100%;border:1px solid #34363c;background:var(--surface)}
+.suivi-profile-pills {margin-block:12px}
+.suivi-profile-pills button {flex:1;background:var(--surface);border-color:#303136;border-radius:24px}
+.suivi-switch {display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #44444d;border-radius:28px;width:100%;min-height:46px;margin:14px 0 24px;font-weight:720;font-size:14px}
+.suivi-outline {margin-top:12px;min-height:42px;color:var(--lime);background:transparent}
+.suivi-list {padding:0;margin:6px 0 0;list-style:none}
+.suivi-list li {padding-block:10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #303236;font-size:13px}
+.suivi-list li:last-child {border-bottom:0}
+.suivi-list li > svg {color:var(--lime);flex:none}
+.suivi-list li > span {flex:1;min-width:0;overflow-wrap:anywhere}
+.suivi-list li small {display:block;font-size:11px}
+.suivi-list li strong {text-align:right}
+.suivi-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.suivi-summary strong,.suivi-summary span {display:block}
+.suivi-summary strong {font-weight:850;font-size:20px}
+.suivi-summary span {font-size:11px;color:var(--muted);margin-top:3px}
+.suivi-month {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.suivi-month h2 {text-transform:capitalize}
+.suivi-calendar {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px}
+.suivi-calendar > span {min-height:28px;display:grid;place-items:center;color:var(--muted);font-size:12px}
+.suivi-calendar > span[data-trained=true] {border-radius:20px;background:var(--lime);font-weight:800;color:#121608}
+.suivi-empty {padding:31px 12px;text-align:center}
+.suivi-empty svg {color:var(--muted);margin:0 auto 10px}
+.suivi-workout {width:100%;display:grid;grid-template-columns:46px minmax(0,1fr) 20px;align-items:center;gap:10px;background:var(--surface);border-radius:20px;padding:14px;text-align:left;content-visibility:auto;contain-intrinsic-block-size:auto 103px}
+.suivi-workout > svg {color:var(--muted)}
+.suivi-date {border-radius:10px;background:#292b30;padding:5px;text-align:center;display:grid}
+.suivi-date small {color:var(--lime);text-transform:uppercase;font-size:9px}
+.suivi-date b {font-weight:850;font-size:20px}
+.suivi-workout-name {overflow-wrap:anywhere}
+.suivi-workout-name small {display:block;margin-top:4px}
+.suivi-workout ul {grid-column:2/-1;list-style:none;margin:0;padding:0;color:var(--muted);font-size:12px;line-height:1.4}
+.suivi-dialog {position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,560px);max-width:100%;max-height:min(86dvh,780px);overflow:auto;overscroll-behavior:contain;color:#f6f7f5;background:var(--bg);border:1px solid #35363c;border-radius:24px 24px 0 0;padding:0 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:inherit}
+.suivi-dialog::backdrop {background:#08090aba}
+.suivi-dialog > header {position:sticky;z-index:2;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0}
+.suivi-dialog > header h2 {font-size:21px}
+.suivi-dialog > header button {display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--surface)}
+.suivi-dialog .suivi-detail > p {padding-inline:4px}
+.suivi-results {margin:8px 0 0;padding-left:22px;line-height:1.6;font-size:14px}
+.suivi-form,.suivi-settings {display:grid;gap:13px}
+.suivi-form {padding-top:6px}
+.suivi-form label {display:grid;gap:4px;font-size:13px;font-weight:680;min-width:0}
+.suivi-form input,.suivi-form textarea,.suivi-toggle select {min-height:44px;min-width:0;width:100%;box-sizing:border-box;border:1px solid #3c3e45;border-radius:11px;background:#181a1d;color:#fff;color-scheme:dark;padding:9px 10px;font:inherit;font-size:16px}
+.suivi-form textarea {resize:vertical}
+.suivi-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.suivi-form fieldset {border:1px solid #34363d;border-radius:12px;margin:0;padding:12px;min-width:0}
+.suivi-form legend {font-size:14px;padding-inline:5px;font-weight:750}
+.suivi-edit-set {margin-bottom:9px}
+.suivi-edit-set > small {grid-column:1/-1}
+.suivi-primary {min-height:46px;padding:8px 14px;border-radius:28px;background:var(--lime);color:#0e1406;font-size:14px;font-weight:850;text-align:center}
+.suivi-toggle {display:flex;gap:10px;justify-content:space-between;align-items:center;min-height:44px;font-size:14px}
+.suivi-toggle input {width:19px;height:19px;accent-color:var(--lime);flex:none}
+.suivi-toggle select {width:auto;min-width:68px;font-size:13px}
+.suivi-settings .suivi-card > button:last-of-type {margin-bottom:-7px}
+.suivi-restore {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.suivi-restore p {flex-basis:100%}
+.suivi-restore .suivi-outline {margin:0}
+.suivi-message {padding:10px 12px;border-radius:12px;background:var(--surface);margin-top:8px!important}
+.suivi-links > p {margin-bottom:6px}
+.suivi-links a {color:var(--lime);border-bottom:1px solid #33353a;text-decoration:none}
+.suivi-report p {display:flex;align-items:center;gap:9px;padding-block:10px;border-bottom:1px solid #34363d}
+.suivi-report svg {color:var(--lime)}
+@media(max-width:365px) {
+  .suivi {padding-inline:13px}
+  .suivi h1 {font-size:27px}
+  .suivi-head {gap:6px}
+  .suivi-actions button {padding-inline:8px;min-width:34px}
+  .suivi-actions button:last-child {padding-inline:8px}
+  .suivi-profile-cover {min-height:190px}
+}
+@media(max-width:430px) {
+  .suivi-actions:has(button:nth-child(3)) button:last-child > span {display:none}
+}

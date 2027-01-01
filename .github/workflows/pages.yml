@@ -43,6 +43,15 @@ jobs:
           test ! -e dist/titan
           python -m zipfile -e "$RUNNER_TEMP/$archive" dist/titan
           test -f dist/titan/titan-offline.js
+      - name: Compiler et tester TITAN React
+        working-directory: titan-react
+        run: |
+          npm ci
+          npm test
+          npm run build
+          test -f dist/sw.js
+          test ! -e ../dist/titan/react
+          cp -R dist ../dist/titan/react
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

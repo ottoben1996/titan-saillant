@@ -1,0 +1,3787 @@
+{
+  "Ottman": [
+    {
+      "id": "titan-ottman-p1-s1",
+      "name": "Séance 1 · Full body — Spé upper",
+      "plan": 1,
+      "day": 1,
+      "exercises": [
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "10 par bras · pas de pause\nÉlastique ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "Garde le regard fixe et le pied au centre du Bosu.\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "cycling",
+          "name": "Vélo",
+          "notes": "PDC · intensité moyenne",
+          "rest": 30,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "cycling",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "wQ2c4XD",
+          "name": "Soulevé de terre roumain à la barre",
+          "notes": "à vide",
+          "rest": 60,
+          "muscle": "hamstrings",
+          "equipment": "Barre",
+          "art": "romanian-deadlift",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 0.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "wQ2c4XD#2",
+          "name": "Soulevé de terre roumain à la barre",
+          "notes": "",
+          "rest": 105,
+          "muscle": "hamstrings",
+          "equipment": "Barre",
+          "art": "romanian-deadlift",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 40.0
+            },
+            {
+              "reps": 12,
+              "kg": 40.0
+            },
+            {
+              "reps": 12,
+              "kg": 40.0
+            },
+            {
+              "reps": 12,
+              "kg": 40.0
+            }
+          ]
+        },
+        {
+          "id": "EIeI8Vf",
+          "name": "Développé couché à la barre",
+          "notes": "",
+          "rest": 105,
+          "muscle": "chest",
+          "equipment": "Barre",
+          "art": "bench-press",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 65.0
+            },
+            {
+              "reps": 12,
+              "kg": 65.0
+            },
+            {
+              "reps": 12,
+              "kg": 65.0
+            }
+          ]
+        },
+        {
+          "id": "7I6LNUG",
+          "name": "Tirage horizontal à la machine",
+          "notes": "",
+          "rest": 105,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "machine-row",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 50.0
+            },
+            {
+              "reps": 12,
+              "kg": 50.0
+            },
+            {
+              "reps": 12,
+              "kg": 50.0
+            }
+          ]
+        },
+        {
+          "id": "67n3r98",
+          "name": "Développé épaules à la machine",
+          "notes": "",
+          "rest": 105,
+          "muscle": "shoulders",
+          "equipment": "Machine",
+          "art": "machine-shoulder-press",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 40.0
+            },
+            {
+              "reps": 12,
+              "kg": 40.0
+            },
+            {
+              "reps": 12,
+              "kg": 40.0
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "PDC",
+          "rest": 60,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 600
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes en marche rapide",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-ottman-p1-s2",
+      "name": "Séance 2 · Cardio / Renfo",
+      "plan": 1,
+      "day": 3,
+      "exercises": [
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "10 par bras · pas de pause\nÉlastique ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "Garde le regard fixe et le pied au centre du Bosu.\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "cycling",
+          "name": "Vélo",
+          "notes": "PDC · intensité moyenne",
+          "rest": 30,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "cycling",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "6YUfHPL",
+          "name": "Squat au poids du corps",
+          "notes": "PDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "art": "bodyweight-squat",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "glute-bridge",
+          "name": "Pont fessier",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "art": "glute-bridge",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "6YUfHPL#2",
+          "name": "Squat au poids du corps",
+          "notes": "PDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "art": "bodyweight-squat",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "glute-bridge#2",
+          "name": "Pont fessier",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "art": "glute-bridge",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "6YUfHPL#3",
+          "name": "Squat au poids du corps",
+          "notes": "PDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "art": "bodyweight-squat",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "glute-bridge#3",
+          "name": "Pont fessier",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "art": "glute-bridge",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "plank-hold",
+          "name": "Gainage en planche",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "plank",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-sit-up-pdf-time",
+          "name": "Sit up",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "plank-hold#2",
+          "name": "Gainage en planche",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "plank",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-sit-up-pdf-time#2",
+          "name": "Sit up",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "plank-hold#3",
+          "name": "Gainage en planche",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "plank",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-sit-up-pdf-time#3",
+          "name": "Sit up",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "I4hDWkc",
+          "name": "Pompes",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "chest",
+          "equipment": "Poids du corps",
+          "art": "push-up",
+          "sets": [
+            {
+              "reps": 5,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-kettlebell-swing-pdf-time",
+          "name": "Kettlebell swing",
+          "notes": "8 kg",
+          "rest": 25,
+          "muscle": "glutes",
+          "equipment": "Kettlebell",
+          "art": "kettlebell-swing",
+          "sets": [
+            {
+              "kg": 8.0,
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "I4hDWkc#2",
+          "name": "Pompes",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "chest",
+          "equipment": "Poids du corps",
+          "art": "push-up",
+          "sets": [
+            {
+              "reps": 5,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-kettlebell-swing-pdf-time#2",
+          "name": "Kettlebell swing",
+          "notes": "8 kg",
+          "rest": 25,
+          "muscle": "glutes",
+          "equipment": "Kettlebell",
+          "art": "kettlebell-swing",
+          "sets": [
+            {
+              "kg": 8.0,
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "I4hDWkc#3",
+          "name": "Pompes",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "chest",
+          "equipment": "Poids du corps",
+          "art": "push-up",
+          "sets": [
+            {
+              "reps": 5,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-kettlebell-swing-pdf-time#3",
+          "name": "Kettlebell swing",
+          "notes": "8 kg",
+          "rest": 25,
+          "muscle": "glutes",
+          "equipment": "Kettlebell",
+          "art": "kettlebell-swing",
+          "sets": [
+            {
+              "kg": 8.0,
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-abdos-croises-pdf-time",
+          "name": "Abdos croisés",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "obliques",
+          "equipment": "Poids du corps",
+          "art": "cross-body-crunch",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-pdf-time",
+          "name": "Mountain climber",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-abdos-croises-pdf-time#2",
+          "name": "Abdos croisés",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "obliques",
+          "equipment": "Poids du corps",
+          "art": "cross-body-crunch",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-pdf-time#2",
+          "name": "Mountain climber",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-abdos-croises-pdf-time#3",
+          "name": "Abdos croisés",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "obliques",
+          "equipment": "Poids du corps",
+          "art": "cross-body-crunch",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-pdf-time#3",
+          "name": "Mountain climber",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes en marche rapide",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-ottman-p1-s3",
+      "name": "Séance 3 · Full body — Spé lower",
+      "plan": 1,
+      "day": 5,
+      "exercises": [
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "10 par bras · pas de pause\nÉlastique ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "Garde le regard fixe et le pied au centre du Bosu.\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "cycling",
+          "name": "Vélo",
+          "notes": "PDC · intensité moyenne",
+          "rest": 30,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "cycling",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-hip-thrust-pdf-reps",
+          "name": "Hip thrust machine",
+          "notes": "",
+          "rest": 105,
+          "muscle": "glutes",
+          "equipment": "Machine",
+          "art": "hip-thrust",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 15.0,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "reps": 12,
+              "kg": 25.0,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "reps": 15,
+              "kg": 40.0
+            },
+            {
+              "reps": 15,
+              "kg": 40.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-leg-extension-iso-pdf-time",
+          "name": "Leg extension isométrie unilatéral",
+          "notes": "",
+          "rest": 90,
+          "eachSide": true,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "leg-extension",
+          "sets": [
+            {
+              "kg": 18.0,
+              "sec": 20
+            },
+            {
+              "kg": 18.0,
+              "sec": 20
+            }
+          ]
+        },
+        {
+          "id": "c-titan-leg-curl-iso-pdf-time",
+          "name": "Leg curl isométrie",
+          "notes": "",
+          "rest": 90,
+          "muscle": "hamstrings",
+          "equipment": "Machine",
+          "art": "seated-leg-curl",
+          "sets": [
+            {
+              "kg": 27.0,
+              "sec": 30
+            },
+            {
+              "kg": 27.0,
+              "sec": 30
+            }
+          ]
+        },
+        {
+          "id": "pec-deck",
+          "name": "Écarté à la machine",
+          "notes": "",
+          "rest": 105,
+          "muscle": "chest",
+          "equipment": "Machine",
+          "art": "pec-deck",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 52.0
+            },
+            {
+              "reps": 12,
+              "kg": 52.0
+            },
+            {
+              "reps": 12,
+              "kg": 52.0
+            }
+          ]
+        },
+        {
+          "id": "wide-grip-lat-pulldown",
+          "name": "Tirage vertical prise large",
+          "notes": "",
+          "rest": 105,
+          "muscle": "back",
+          "equipment": "Poulie",
+          "art": "wide-grip-lat-pulldown",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 52.0
+            },
+            {
+              "reps": 12,
+              "kg": 52.0
+            },
+            {
+              "reps": 12,
+              "kg": 52.0
+            }
+          ]
+        },
+        {
+          "id": "plank-hold",
+          "name": "Gainage en planche",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "plank",
+          "sets": [
+            {
+              "sec": 35
+            },
+            {
+              "sec": 35
+            },
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-lower-time",
+          "name": "Mountain climber",
+          "notes": "PDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "sec": 35
+            },
+            {
+              "sec": 35
+            },
+            {
+              "sec": 35
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes en marche rapide",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-ottman-p1-s4",
+      "name": "Séance 4 · Endurance fondamentale",
+      "plan": 1,
+      "day": 7,
+      "exercises": [
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "10 par bras · pas de pause\nÉlastique ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "Garde le regard fixe et le pied au centre du Bosu.\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "cycling",
+          "name": "Vélo",
+          "notes": "PDC · intensité moyenne",
+          "rest": 30,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "cycling",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "elliptical",
+          "name": "Vélo elliptique",
+          "notes": "Allure modérée\nPDC",
+          "rest": 120,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "elliptical",
+          "sets": [
+            {
+              "sec": 900
+            }
+          ]
+        },
+        {
+          "id": "treadmill-incline-walk",
+          "name": "Marche sur tapis incliné",
+          "notes": "Inclinaison légère (2) · 4–5 km/h\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "treadmill-incline-walk",
+          "sets": [
+            {
+              "sec": 1200
+            }
+          ]
+        },
+        {
+          "id": "treadmill-incline-walk#2",
+          "name": "Marche sur tapis incliné",
+          "notes": "Inclinaison augmentée (3) · 6 km/h\nPDC",
+          "rest": 120,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "treadmill-incline-walk",
+          "sets": [
+            {
+              "sec": 600
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 5 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-ottman-p3-s1",
+      "name": "Séance 1 · Full body / Cardio",
+      "plan": 3,
+      "day": 1,
+      "exercises": [
+        {
+          "id": "c-titan-knee-to-wall-time",
+          "name": "Knee to wall",
+          "notes": "30 secondes par jambe · pas de pause\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "calves",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-hanche-time",
+          "name": "Rotation hanche",
+          "notes": "30 secondes par côté · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-epaule-time",
+          "name": "Rotation épaule",
+          "notes": "30 secondes par bras · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "Allure modérée",
+          "rest": 0,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "Élastiques ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "PDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "kiJ4Z2K",
+          "name": "Tractions assistées",
+          "notes": "",
+          "rest": 135,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "assisted-pull-up",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 50.0
+            },
+            {
+              "reps": 15,
+              "kg": 50.0
+            },
+            {
+              "reps": 15,
+              "kg": 50.0
+            },
+            {
+              "reps": 15,
+              "kg": 50.0
+            }
+          ]
+        },
+        {
+          "id": "WbNq5Xu",
+          "name": "Développé poitrine à la machine",
+          "notes": "",
+          "rest": 135,
+          "muscle": "chest",
+          "equipment": "Machine",
+          "art": "machine-chest-press",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 52.0
+            },
+            {
+              "reps": 15,
+              "kg": 52.0
+            },
+            {
+              "reps": 15,
+              "kg": 52.0
+            },
+            {
+              "reps": 15,
+              "kg": 52.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-souleve-terre-kettlebell-reps",
+          "name": "Soulevé de terre Kettlebell",
+          "notes": "",
+          "rest": 135,
+          "muscle": "hamstrings",
+          "equipment": "Kettlebell",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 24.0
+            },
+            {
+              "reps": 15,
+              "kg": 24.0
+            },
+            {
+              "reps": 15,
+              "kg": 24.0
+            },
+            {
+              "reps": 15,
+              "kg": 24.0
+            }
+          ]
+        },
+        {
+          "id": "elliptical",
+          "name": "Vélo elliptique",
+          "notes": "150 calories · allure modérément élevée\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "elliptical",
+          "sets": [
+            {
+              "sec": 900
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 4 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-ottman-p3-s2",
+      "name": "Séance 2 · Endurance fondamentale",
+      "plan": 3,
+      "day": 3,
+      "exercises": [
+        {
+          "id": "c-titan-knee-to-wall-time",
+          "name": "Knee to wall",
+          "notes": "30 secondes par jambe · pas de pause\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "calves",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-hanche-time",
+          "name": "Rotation hanche",
+          "notes": "30 secondes par côté · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-epaule-time",
+          "name": "Rotation épaule",
+          "notes": "30 secondes par bras · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "Allure modérée",
+          "rest": 0,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "Élastiques ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "PDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "elliptical",
+          "name": "Vélo elliptique",
+          "notes": "150 calories · allure modérée\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "elliptical",
+          "sets": [
+            {
+              "sec": 900
+            }
+          ]
+        },
+        {
+          "id": "treadmill-incline-walk",
+          "name": "Marche sur tapis incliné",
+          "notes": "300 calories · 5,5 km/h · inclinaison 3\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "treadmill-incline-walk",
+          "sets": [
+            {
+              "sec": 2100
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 4 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-ottman-p3-s3",
+      "name": "Séance 3 · Full body / Cardio",
+      "plan": 3,
+      "day": 5,
+      "exercises": [
+        {
+          "id": "c-titan-knee-to-wall-time",
+          "name": "Knee to wall",
+          "notes": "30 secondes par jambe · pas de pause\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "calves",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-hanche-time",
+          "name": "Rotation hanche",
+          "notes": "30 secondes par côté · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-epaule-time",
+          "name": "Rotation épaule",
+          "notes": "30 secondes par bras · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "Allure modérée",
+          "rest": 0,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "Élastiques ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "PDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "dumbbell-sumo-squat",
+          "name": "Squat sumo avec haltère",
+          "notes": "",
+          "rest": 135,
+          "muscle": "quads",
+          "equipment": "Haltère",
+          "art": "dumbbell-sumo-squat",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 24.0
+            },
+            {
+              "reps": 15,
+              "kg": 24.0
+            },
+            {
+              "reps": 15,
+              "kg": 24.0
+            },
+            {
+              "reps": 15,
+              "kg": 24.0
+            }
+          ]
+        },
+        {
+          "id": "SpYC0Kp",
+          "name": "Développé couché avec haltères",
+          "notes": "",
+          "rest": 135,
+          "muscle": "chest",
+          "equipment": "Haltère",
+          "art": "dumbbell-bench-press",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 18.0
+            },
+            {
+              "reps": 15,
+              "kg": 18.0
+            },
+            {
+              "reps": 15,
+              "kg": 18.0
+            },
+            {
+              "reps": 15,
+              "kg": 18.0
+            }
+          ]
+        },
+        {
+          "id": "eZyBC3j",
+          "name": "Tirage à la barre buste penché",
+          "notes": "",
+          "rest": 135,
+          "muscle": "back",
+          "equipment": "Barre",
+          "art": "barbell-row",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 30.0
+            },
+            {
+              "reps": 15,
+              "kg": 30.0
+            },
+            {
+              "reps": 15,
+              "kg": 30.0
+            },
+            {
+              "reps": 15,
+              "kg": 30.0
+            }
+          ]
+        },
+        {
+          "id": "stair-climber",
+          "name": "Escalier",
+          "notes": "150 calories · allure modérée\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Machine",
+          "art": "stair-climber",
+          "sets": [
+            {
+              "sec": 900
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 4 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-ottman-p3-s4",
+      "name": "Séance 4 · Endurance active",
+      "plan": 3,
+      "day": 7,
+      "exercises": [
+        {
+          "id": "c-titan-knee-to-wall-time",
+          "name": "Knee to wall",
+          "notes": "30 secondes par jambe · pas de pause\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "calves",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-hanche-time",
+          "name": "Rotation hanche",
+          "notes": "30 secondes par côté · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-epaule-time",
+          "name": "Rotation épaule",
+          "notes": "30 secondes par bras · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "Allure modérée",
+          "rest": 0,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "Élastiques ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "PDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "stair-climber",
+          "name": "Escalier",
+          "notes": "Montée progressive · allure aisée\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Machine",
+          "art": "stair-climber",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        },
+        {
+          "id": "stair-climber#2",
+          "name": "Escalier",
+          "notes": "130 calories · allure modérée\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Machine",
+          "art": "stair-climber",
+          "sets": [
+            {
+              "sec": 600
+            }
+          ]
+        },
+        {
+          "id": "elliptical",
+          "name": "Vélo elliptique",
+          "notes": "300 calories · allure modérément élevée\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "elliptical",
+          "sets": [
+            {
+              "sec": 2100
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 4 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Laura": [
+    {
+      "id": "titan-laura-p1-s1",
+      "name": "Séance 1 · Full body — Spé cuisse",
+      "plan": 1,
+      "day": 1,
+      "exercises": [
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "10 par bras · pas de pause\nÉlastique ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "Garde le regard fixe et le pied au centre du Bosu.\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "cycling",
+          "name": "Vélo",
+          "notes": "PDC · intensité moyenne",
+          "rest": 30,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "cycling",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-leg-press-incline-reps",
+          "name": "Leg press incliné — focus quadri",
+          "notes": "",
+          "rest": 120,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "leg-press",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 40.0,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "reps": 12,
+              "kg": 60.0,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "reps": 12,
+              "kg": 85.0
+            },
+            {
+              "reps": 12,
+              "kg": 85.0
+            },
+            {
+              "reps": 12,
+              "kg": 85.0
+            }
+          ]
+        },
+        {
+          "id": "seated-leg-curl",
+          "name": "Flexion des jambes en position assise",
+          "notes": "",
+          "rest": 90,
+          "muscle": "hamstrings",
+          "equipment": "Machine",
+          "art": "seated-leg-curl",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 27.0
+            },
+            {
+              "reps": 12,
+              "kg": 27.0
+            },
+            {
+              "reps": 12,
+              "kg": 27.0
+            }
+          ]
+        },
+        {
+          "id": "7I6LNUG",
+          "name": "Tirage horizontal à la machine",
+          "notes": "",
+          "rest": 105,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "machine-row",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 25.0
+            },
+            {
+              "reps": 12,
+              "kg": 25.0
+            },
+            {
+              "reps": 12,
+              "kg": 25.0
+            }
+          ]
+        },
+        {
+          "id": "WbNq5Xu",
+          "name": "Développé poitrine à la machine",
+          "notes": "",
+          "rest": 105,
+          "muscle": "chest",
+          "equipment": "Machine",
+          "art": "machine-chest-press",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 25.0
+            },
+            {
+              "reps": 12,
+              "kg": 25.0
+            },
+            {
+              "reps": 12,
+              "kg": 25.0
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "PDC",
+          "rest": 60,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 600
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes en marche rapide",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-laura-p1-s2",
+      "name": "Séance 2 · Cardio / Renfo",
+      "plan": 1,
+      "day": 3,
+      "exercises": [
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "10 par bras · pas de pause\nÉlastique ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "Garde le regard fixe et le pied au centre du Bosu.\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "cycling",
+          "name": "Vélo",
+          "notes": "PDC · intensité moyenne",
+          "rest": 30,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "cycling",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "6YUfHPL",
+          "name": "Squat au poids du corps",
+          "notes": "PDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "art": "bodyweight-squat",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "glute-bridge",
+          "name": "Pont fessier",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "art": "glute-bridge",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "6YUfHPL#2",
+          "name": "Squat au poids du corps",
+          "notes": "PDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "art": "bodyweight-squat",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "glute-bridge#2",
+          "name": "Pont fessier",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "art": "glute-bridge",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "6YUfHPL#3",
+          "name": "Squat au poids du corps",
+          "notes": "PDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "art": "bodyweight-squat",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "glute-bridge#3",
+          "name": "Pont fessier",
+          "notes": "PDC",
+          "rest": 30,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "art": "glute-bridge",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "plank-hold",
+          "name": "Gainage en planche",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "plank",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-sit-up-pdf-time",
+          "name": "Sit up",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "plank-hold#2",
+          "name": "Gainage en planche",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "plank",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-sit-up-pdf-time#2",
+          "name": "Sit up",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "plank-hold#3",
+          "name": "Gainage en planche",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "plank",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-sit-up-pdf-time#3",
+          "name": "Sit up",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "I4hDWkc",
+          "name": "Pompes",
+          "notes": "2 reps puis 3 sur genoux",
+          "rest": 30,
+          "muscle": "chest",
+          "equipment": "Poids du corps",
+          "art": "push-up",
+          "sets": [
+            {
+              "reps": 2,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-kettlebell-swing-pdf-time",
+          "name": "Kettlebell swing",
+          "notes": "8 kg",
+          "rest": 20,
+          "muscle": "glutes",
+          "equipment": "Kettlebell",
+          "art": "kettlebell-swing",
+          "sets": [
+            {
+              "kg": 8.0,
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "I4hDWkc#2",
+          "name": "Pompes",
+          "notes": "2 reps puis 3 sur genoux",
+          "rest": 30,
+          "muscle": "chest",
+          "equipment": "Poids du corps",
+          "art": "push-up",
+          "sets": [
+            {
+              "reps": 2,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-kettlebell-swing-pdf-time#2",
+          "name": "Kettlebell swing",
+          "notes": "8 kg",
+          "rest": 20,
+          "muscle": "glutes",
+          "equipment": "Kettlebell",
+          "art": "kettlebell-swing",
+          "sets": [
+            {
+              "kg": 8.0,
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "I4hDWkc#3",
+          "name": "Pompes",
+          "notes": "2 reps puis 3 sur genoux",
+          "rest": 30,
+          "muscle": "chest",
+          "equipment": "Poids du corps",
+          "art": "push-up",
+          "sets": [
+            {
+              "reps": 2,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-kettlebell-swing-pdf-time#3",
+          "name": "Kettlebell swing",
+          "notes": "8 kg",
+          "rest": 20,
+          "muscle": "glutes",
+          "equipment": "Kettlebell",
+          "art": "kettlebell-swing",
+          "sets": [
+            {
+              "kg": 8.0,
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-abdos-croises-pdf-time",
+          "name": "Abdos croisés",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "obliques",
+          "equipment": "Poids du corps",
+          "art": "cross-body-crunch",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-pdf-time",
+          "name": "Mountain climber",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-abdos-croises-pdf-time#2",
+          "name": "Abdos croisés",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "obliques",
+          "equipment": "Poids du corps",
+          "art": "cross-body-crunch",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-pdf-time#2",
+          "name": "Mountain climber",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-abdos-croises-pdf-time#3",
+          "name": "Abdos croisés",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "obliques",
+          "equipment": "Poids du corps",
+          "art": "cross-body-crunch",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-pdf-time#3",
+          "name": "Mountain climber",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "10 minutes à 5 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 600
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-laura-p1-s3",
+      "name": "Séance 3 · Full body — Spé fessier",
+      "plan": 1,
+      "day": 5,
+      "exercises": [
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "10 par bras · pas de pause\nÉlastique ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "Garde le regard fixe et le pied au centre du Bosu.\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "cycling",
+          "name": "Vélo",
+          "notes": "PDC · intensité moyenne",
+          "rest": 30,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "cycling",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-hip-thrust-pdf-reps",
+          "name": "Hip thrust machine",
+          "notes": "",
+          "rest": 105,
+          "muscle": "glutes",
+          "equipment": "Machine",
+          "art": "hip-thrust",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 15.0,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "reps": 12,
+              "kg": 25.0,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "reps": 12,
+              "kg": 40.0
+            },
+            {
+              "reps": 12,
+              "kg": 40.0
+            },
+            {
+              "reps": 12,
+              "kg": 40.0
+            }
+          ]
+        },
+        {
+          "id": "Kpajagk",
+          "name": "Extension de hanche à la poulie",
+          "notes": "",
+          "rest": 60,
+          "muscle": "glutes",
+          "equipment": "Poulie",
+          "art": "cable-kickback",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 7.5
+            },
+            {
+              "reps": 12,
+              "kg": 7.5
+            },
+            {
+              "reps": 12,
+              "kg": 7.5
+            }
+          ]
+        },
+        {
+          "id": "pec-deck",
+          "name": "Écarté à la machine",
+          "notes": "",
+          "rest": 105,
+          "muscle": "chest",
+          "equipment": "Machine",
+          "art": "pec-deck",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 25.0
+            },
+            {
+              "reps": 12,
+              "kg": 25.0
+            },
+            {
+              "reps": 12,
+              "kg": 25.0
+            }
+          ]
+        },
+        {
+          "id": "wide-grip-lat-pulldown",
+          "name": "Tirage vertical prise large",
+          "notes": "",
+          "rest": 105,
+          "muscle": "back",
+          "equipment": "Poulie",
+          "art": "wide-grip-lat-pulldown",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 25.0
+            },
+            {
+              "reps": 12,
+              "kg": 25.0
+            },
+            {
+              "reps": 12,
+              "kg": 25.0
+            }
+          ]
+        },
+        {
+          "id": "plank-hold",
+          "name": "Gainage en planche",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "plank",
+          "sets": [
+            {
+              "sec": 40
+            },
+            {
+              "sec": 40
+            },
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-lower-time",
+          "name": "Mountain climber",
+          "notes": "PDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "sec": 40
+            },
+            {
+              "sec": 40
+            },
+            {
+              "sec": 40
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes en marche rapide",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-laura-p1-s4",
+      "name": "Séance 4 · Endurance fondamentale",
+      "plan": 1,
+      "day": 7,
+      "exercises": [
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "10 par bras · pas de pause\nÉlastique ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "Garde le regard fixe et le pied au centre du Bosu.\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "cycling",
+          "name": "Vélo",
+          "notes": "PDC · intensité moyenne",
+          "rest": 30,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "cycling",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "elliptical",
+          "name": "Vélo elliptique",
+          "notes": "Allure modérée\nPDC",
+          "rest": 120,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "elliptical",
+          "sets": [
+            {
+              "sec": 900
+            }
+          ]
+        },
+        {
+          "id": "treadmill-incline-walk",
+          "name": "Marche sur tapis incliné",
+          "notes": "Inclinaison légère (2) · 4–5 km/h\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "treadmill-incline-walk",
+          "sets": [
+            {
+              "sec": 1200
+            }
+          ]
+        },
+        {
+          "id": "treadmill-incline-walk#2",
+          "name": "Marche sur tapis incliné",
+          "notes": "Inclinaison augmentée (3) · 6 km/h\nPDC",
+          "rest": 120,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "treadmill-incline-walk",
+          "sets": [
+            {
+              "sec": 600
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 5 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-laura-p3-s1",
+      "name": "Séance 1 · Full body & CTA",
+      "plan": 3,
+      "day": 1,
+      "exercises": [
+        {
+          "id": "c-titan-knee-to-wall-time",
+          "name": "Knee to wall",
+          "notes": "30 secondes par jambe · pas de pause\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "calves",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-hanche-time",
+          "name": "Rotation hanche",
+          "notes": "30 secondes par côté · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-epaule-time",
+          "name": "Rotation épaule",
+          "notes": "30 secondes par bras · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "Allure modérée",
+          "rest": 0,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "Élastiques ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "PDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-hip-thrust-pdf-reps",
+          "name": "Hip thrust machine",
+          "notes": "",
+          "rest": 120,
+          "muscle": "glutes",
+          "equipment": "Machine",
+          "art": "hip-thrust",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 10.0
+            },
+            {
+              "reps": 12,
+              "kg": 10.0
+            },
+            {
+              "reps": 12,
+              "kg": 10.0
+            },
+            {
+              "reps": 12,
+              "kg": 10.0
+            }
+          ]
+        },
+        {
+          "id": "UfePqpx",
+          "name": "Soulevé de terre roumain à la barre guidée",
+          "notes": "",
+          "rest": 120,
+          "muscle": "hamstrings",
+          "equipment": "Machine",
+          "art": "smith-machine-romanian-deadlift",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 35.0
+            },
+            {
+              "reps": 12,
+              "kg": 35.0
+            },
+            {
+              "reps": 12,
+              "kg": 35.0
+            },
+            {
+              "reps": 12,
+              "kg": 35.0
+            }
+          ]
+        },
+        {
+          "id": "wide-grip-lat-pulldown",
+          "name": "Tirage vertical prise large",
+          "notes": "",
+          "rest": 120,
+          "muscle": "back",
+          "equipment": "Poulie",
+          "art": "wide-grip-lat-pulldown",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-gainage-commando-time",
+          "name": "Gainage commando",
+          "notes": "12 répétitions en 30 s\nPDC",
+          "rest": 20,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "reps": 12,
+              "sec": 30
+            },
+            {
+              "reps": 12,
+              "sec": 30
+            },
+            {
+              "reps": 12,
+              "sec": 30
+            },
+            {
+              "reps": 12,
+              "sec": 30
+            }
+          ]
+        },
+        {
+          "id": "c-titan-jumping-jack-time",
+          "name": "Jumping jack",
+          "notes": "40 répétitions en 60 s\nPDC",
+          "rest": 20,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "art": "jumping-jack",
+          "sets": [
+            {
+              "reps": 40,
+              "sec": 60
+            },
+            {
+              "reps": 40,
+              "sec": 60
+            },
+            {
+              "reps": 40,
+              "sec": 60
+            },
+            {
+              "reps": 40,
+              "sec": 60
+            }
+          ]
+        },
+        {
+          "id": "c-titan-developpe-militaire-time",
+          "name": "Développé militaire haltères",
+          "notes": "18 répétitions en 30 s\n6 kg / bras",
+          "rest": 45,
+          "muscle": "shoulders",
+          "equipment": "Haltère",
+          "art": "seated-dumbbell-press",
+          "sets": [
+            {
+              "reps": 18,
+              "kg": 6.0,
+              "sec": 30
+            },
+            {
+              "reps": 18,
+              "kg": 6.0,
+              "sec": 30
+            },
+            {
+              "reps": 18,
+              "kg": 6.0,
+              "sec": 30
+            },
+            {
+              "reps": 18,
+              "kg": 6.0,
+              "sec": 30
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 4 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-laura-p3-s2",
+      "name": "Séance 2 · Full body & CTA",
+      "plan": 3,
+      "day": 3,
+      "exercises": [
+        {
+          "id": "c-titan-knee-to-wall-time",
+          "name": "Knee to wall",
+          "notes": "30 secondes par jambe · pas de pause\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "calves",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-hanche-time",
+          "name": "Rotation hanche",
+          "notes": "30 secondes par côté · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-epaule-time",
+          "name": "Rotation épaule",
+          "notes": "30 secondes par bras · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "Allure modérée",
+          "rest": 0,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "Élastiques ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "PDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-fentes-bulgare-reps",
+          "name": "Fentes bulgare focus quadri",
+          "notes": "",
+          "rest": 120,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "art": "bulgarian-split-squat",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 10.0
+            },
+            {
+              "reps": 12,
+              "kg": 10.0
+            },
+            {
+              "reps": 12,
+              "kg": 10.0
+            },
+            {
+              "reps": 12,
+              "kg": 10.0
+            }
+          ]
+        },
+        {
+          "id": "WbNq5Xu",
+          "name": "Développé poitrine à la machine",
+          "notes": "",
+          "rest": 120,
+          "muscle": "chest",
+          "equipment": "Machine",
+          "art": "machine-chest-press",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-traction-australienne-reps",
+          "name": "Traction australienne",
+          "notes": "",
+          "rest": 120,
+          "muscle": "back",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 0.0
+            },
+            {
+              "reps": 12,
+              "kg": 0.0
+            },
+            {
+              "reps": 12,
+              "kg": 0.0
+            },
+            {
+              "reps": 12,
+              "kg": 0.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-kettlebell-swing-pdf-time",
+          "name": "Kettlebell swing",
+          "notes": "20 répétitions en 45 s\n12 kg",
+          "rest": 25,
+          "muscle": "glutes",
+          "equipment": "Kettlebell",
+          "art": "kettlebell-swing",
+          "sets": [
+            {
+              "reps": 20,
+              "kg": 12.0,
+              "sec": 45
+            },
+            {
+              "reps": 20,
+              "kg": 12.0,
+              "sec": 45
+            },
+            {
+              "reps": 20,
+              "kg": 12.0,
+              "sec": 45
+            },
+            {
+              "reps": 20,
+              "kg": 12.0,
+              "sec": 45
+            }
+          ]
+        },
+        {
+          "id": "c-titan-mountain-climber-pdf-time",
+          "name": "Mountain climber",
+          "notes": "40 répétitions en 45 s\nPDC",
+          "rest": 25,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "art": "mountain-climber",
+          "sets": [
+            {
+              "reps": 40,
+              "sec": 45
+            },
+            {
+              "reps": 40,
+              "sec": 45
+            },
+            {
+              "reps": 40,
+              "sec": 45
+            },
+            {
+              "reps": 40,
+              "sec": 45
+            }
+          ]
+        },
+        {
+          "id": "c-titan-step-up-box-time",
+          "name": "Step up alterné sur box basse",
+          "notes": "8 répétitions en 45 s\nPDC",
+          "rest": 45,
+          "muscle": "quads",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "reps": 8,
+              "sec": 45
+            },
+            {
+              "reps": 8,
+              "sec": 45
+            },
+            {
+              "reps": 8,
+              "sec": 45
+            },
+            {
+              "reps": 8,
+              "sec": 45
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 4 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-laura-p3-s3",
+      "name": "Séance 3 · Full body & CTA",
+      "plan": 3,
+      "day": 5,
+      "exercises": [
+        {
+          "id": "c-titan-knee-to-wall-time",
+          "name": "Knee to wall",
+          "notes": "30 secondes par jambe · pas de pause\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "calves",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-hanche-time",
+          "name": "Rotation hanche",
+          "notes": "30 secondes par côté · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-epaule-time",
+          "name": "Rotation épaule",
+          "notes": "30 secondes par bras · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "Allure modérée",
+          "rest": 0,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "Élastiques ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "PDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-leg-press-incline-reps",
+          "name": "Leg press incliné — focus quadri",
+          "notes": "",
+          "rest": 120,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "leg-press",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 90.0
+            },
+            {
+              "reps": 12,
+              "kg": 90.0
+            },
+            {
+              "reps": 12,
+              "kg": 90.0
+            },
+            {
+              "reps": 12,
+              "kg": 90.0
+            }
+          ]
+        },
+        {
+          "id": "hip-adduction-machine",
+          "name": "Adducteurs à la machine",
+          "notes": "",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "hip-adduction-machine",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 25.0
+            },
+            {
+              "reps": 15,
+              "kg": 25.0
+            },
+            {
+              "reps": 15,
+              "kg": 25.0
+            }
+          ]
+        },
+        {
+          "id": "hip-abduction-machine",
+          "name": "Abducteurs à la machine",
+          "notes": "",
+          "rest": 90,
+          "muscle": "glutes",
+          "equipment": "Machine",
+          "art": "hip-abduction-machine",
+          "sets": [
+            {
+              "reps": 15,
+              "kg": 50.0
+            },
+            {
+              "reps": 15,
+              "kg": 50.0
+            },
+            {
+              "reps": 15,
+              "kg": 50.0
+            }
+          ]
+        },
+        {
+          "id": "7I6LNUG",
+          "name": "Tirage horizontal à la machine",
+          "notes": "",
+          "rest": 120,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "machine-row",
+          "sets": [
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            },
+            {
+              "reps": 12,
+              "kg": 32.0
+            }
+          ]
+        },
+        {
+          "id": "c-titan-goblet-squat-time",
+          "name": "Goblet squat kettlebell",
+          "notes": "20 répétitions en 45 s\n8 kg",
+          "rest": 25,
+          "muscle": "quads",
+          "equipment": "Kettlebell",
+          "art": "kettlebell-goblet-squat",
+          "sets": [
+            {
+              "reps": 20,
+              "kg": 8.0,
+              "sec": 45
+            },
+            {
+              "reps": 20,
+              "kg": 8.0,
+              "sec": 45
+            },
+            {
+              "reps": 20,
+              "kg": 8.0,
+              "sec": 45
+            },
+            {
+              "reps": 20,
+              "kg": 8.0,
+              "sec": 45
+            }
+          ]
+        },
+        {
+          "id": "c-titan-pompes-box-time",
+          "name": "Pompes sur box basse",
+          "notes": "10 répétitions en 45 s\nPDC",
+          "rest": 25,
+          "muscle": "chest",
+          "equipment": "Poids du corps",
+          "art": "incline-push-up",
+          "sets": [
+            {
+              "reps": 10,
+              "sec": 45
+            },
+            {
+              "reps": 10,
+              "sec": 45
+            },
+            {
+              "reps": 10,
+              "sec": 45
+            },
+            {
+              "reps": 10,
+              "sec": 45
+            }
+          ]
+        },
+        {
+          "id": "c-titan-sit-up-pdf-time",
+          "name": "Sit up",
+          "notes": "30 répétitions en 45 s\nPDC",
+          "rest": 45,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "reps": 30,
+              "sec": 45
+            },
+            {
+              "reps": 30,
+              "sec": 45
+            },
+            {
+              "reps": 30,
+              "sec": 45
+            },
+            {
+              "reps": 30,
+              "sec": 45
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 4 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "titan-laura-p3-s4",
+      "name": "Séance 4 · Endurance active/soutenue",
+      "plan": 3,
+      "day": 7,
+      "exercises": [
+        {
+          "id": "c-titan-knee-to-wall-time",
+          "name": "Knee to wall",
+          "notes": "30 secondes par jambe · pas de pause\nPDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "calves",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-hanche-time",
+          "name": "Rotation hanche",
+          "notes": "30 secondes par côté · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "glutes",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-rotation-epaule-time",
+          "name": "Rotation épaule",
+          "notes": "30 secondes par bras · pas de pause\nPDC",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 30,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "rowing",
+          "name": "Rameur",
+          "notes": "Allure modérée",
+          "rest": 0,
+          "muscle": "back",
+          "equipment": "Machine",
+          "art": "rowing",
+          "sets": [
+            {
+              "sec": 180,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-coiffe-rotateurs-reps",
+          "name": "Coiffe des rotateurs",
+          "notes": "Élastiques ou 4 kg à la poulie",
+          "rest": 0,
+          "muscle": "shoulders",
+          "equipment": "Poulie",
+          "sets": [
+            {
+              "reps": 10,
+              "kg": 4.0,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "c-titan-bosu-time",
+          "name": "Équilibre sur bosu",
+          "notes": "PDC",
+          "rest": 0,
+          "eachSide": true,
+          "muscle": "abdomen",
+          "equipment": "Poids du corps",
+          "sets": [
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            },
+            {
+              "sec": 20,
+              "warmup": true,
+              "kind": "warmup"
+            }
+          ]
+        },
+        {
+          "id": "elliptical",
+          "name": "Vélo elliptique",
+          "notes": "150 calories · allure modérée\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "elliptical",
+          "sets": [
+            {
+              "sec": 900
+            }
+          ]
+        },
+        {
+          "id": "treadmill-incline-walk",
+          "name": "Marche sur tapis incliné",
+          "notes": "200 calories · 5,5 km/h · inclinaison 3\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "treadmill-incline-walk",
+          "sets": [
+            {
+              "sec": 1200
+            }
+          ]
+        },
+        {
+          "id": "running",
+          "name": "Course à pied",
+          "notes": "200 calories · 7 km/h\nPDC",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "running",
+          "sets": [
+            {
+              "sec": 900
+            }
+          ]
+        },
+        {
+          "id": "walking",
+          "name": "Marche",
+          "notes": "5 minutes à 4 km/h",
+          "rest": 0,
+          "muscle": "quads",
+          "equipment": "Machine",
+          "art": "walking",
+          "sets": [
+            {
+              "sec": 300
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
