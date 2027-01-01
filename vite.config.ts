@@ -2,13 +2,20 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
+function appBase(command: 'build' | 'serve', mode: string) {
+  // GitHub Pages sert le site sous /<depot>/. La coque Android et le serveur
+  // local utilisent la racine. VITE_BASE permet de choisir un autre préfixe.
+  return process.env.VITE_BASE ?? (command === 'build' && mode !== 'apk' ? '/titan-saillant/' : '/');
+}
+
+function titanNavigation(base: string) {
+  const path = new URL(base, 'https://titan.invalid/').pathname.replace(/\/$/, '');
+  const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${escaped}/titan(?:[/?]|$)`);
+}
+
 export default defineConfig(({ command, mode }) => ({
-  // GitHub Pages sert le site sous /<depot>/. Le build doit donc produire ces
-  // chemins par défaut ; le serveur local reste, lui, servi depuis la racine.
-  // La coque Android (WebViewAssetLoader) sert les fichiers depuis la racine de
-  // l'APK : un build `--mode apk` écrit donc des chemins absolus sans préfixe.
-  // VITE_BASE garde la possibilité de cibler explicitement un autre hébergement.
-  base: process.env.VITE_BASE ?? (command === 'build' ? (mode === 'apk' ? '/' : '/titan-saillant/') : '/'),
+  base: appBase(command, mode),
   build: { outDir: mode === 'apk' ? 'android/app/build/coach-web' : 'dist' },
   // Version injectée au build : affichée dans Réglages pour vérifier d'un coup
   // d'œil quelle version tourne réellement sur l'appareil.
@@ -24,6 +31,7 @@ export default defineConfig(({ command, mode }) => ({
       injectRegister: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,webmanifest,woff2}'],
+        navigateFallbackDenylist: [titanNavigation(appBase(command, mode))],
         skipWaiting: true,
         clientsClaim: true,
       },

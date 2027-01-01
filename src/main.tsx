@@ -95,10 +95,23 @@ if (isWeb && 'serviceWorker' in navigator) {
    */
   const forceUpdate = async () => {
     try {
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map((registration) => registration.unregister()));
-      const keys = await caches.keys();
-      await Promise.all(keys.map((key) => caches.delete(key)));
+      const base = new URL(import.meta.env.BASE_URL, window.location.origin);
+      if (!base.pathname.endsWith('/')) base.pathname += '/';
+      const workerUrl = new URL('sw.js', base).href;
+      const registration = await navigator.serviceWorker.getRegistration(base.href);
+      if (
+        registration?.scope === base.href &&
+        [registration.active, registration.waiting, registration.installing].some(
+          (worker) => worker?.scriptURL === workerUrl,
+        )
+      ) {
+        await registration.unregister();
+      }
+      // Workbox ajoute la portée du worker à ses noms de cache par défaut.
+      // L'application Flutter a sa propre portée et ses propres caches.
+      await Promise.all(
+        ['precache-v2', 'runtime'].map((name) => caches.delete(`workbox-${name}-${base.href}`)),
+      );
     } finally {
       const url = new URL(window.location.href);
       url.searchParams.set('maj', Date.now().toString());
