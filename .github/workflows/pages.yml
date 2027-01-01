@@ -32,14 +32,14 @@ jobs:
       - run: npm run typecheck
       - run: npm run test -- --run
       - run: npm run build
-      - name: Ajouter TITAN 2.14.0
+      - name: Ajouter TITAN 2.15.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          archive=TITAN-Pages-2.14.0.zip
-          gh release download titan-v2.14.0 --repo "$GITHUB_REPOSITORY" \
+          archive=TITAN-Pages-2.15.0.zip
+          gh release download titan-v2.15.0 --repo "$GITHUB_REPOSITORY" \
             --pattern "$archive" --dir "$RUNNER_TEMP"
-          printf '%s  %s\n' 'cd02e7672378e035bd56ed4450f33e45dea7da2faae966e64e1cc328e83d5461' "$RUNNER_TEMP/$archive" | sha256sum --check
+          printf '%s  %s\n' '88d15c543f9b220a1ea05e5db15a52d79e1530408b62972170b5ed5c1c74ab39' "$RUNNER_TEMP/$archive" | sha256sum --check
           test ! -e dist/titan
           python -m zipfile -e "$RUNNER_TEMP/$archive" dist/titan
           test -f dist/titan/titan-offline.js
