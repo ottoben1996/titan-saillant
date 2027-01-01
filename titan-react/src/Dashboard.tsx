@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowDownToLine,Bed,Calendar,Check,ChevronLeft,ChevronRight,Clock3,Dumbbell,Ellipsis,Flame,Folder,History,NotebookPen,Pencil,Pin,Play,Plus,Share2,Shuffle,X} from 'lucide-react'
+import {Calculator,BookOpen,ArrowDownToLine,Bed,Calendar,Check,ChevronLeft,ChevronRight,Clock3,Dumbbell,Ellipsis,Flame,Folder,History,NotebookPen,Pencil,Pin,Play,Plus,Share2,Shuffle,X} from 'lucide-react'
 import {Logo} from './App'
 import {type Routine,type UserData,type Exercise,volume,mmss} from './model'
 import {days,at,iso,monday,planLabel,schedule,dayOf} from './store'
@@ -19,19 +19,19 @@ function weekly(d:UserData,now:Date){
  const all=new Set(d.history.map(w=>dayOf(w.date)))
  let streak=0
  for(let i=all.has(iso(now))?0:1;all.has(iso(at(now,-i)));i++)streak++
- return {times,streak,total:current.reduce((t,w)=>t+volume(w),0),sets:current.reduce((t,w)=>t+w.exercises.reduce((s,e)=>s+e.sets.length,0),0),duration:current.reduce((n,w)=>n+w.duration,0)}
+ return {times,streak,total:current.reduce((t,w)=>t+volume(w),0),sets:current.reduce((t,w)=>t+w.exercises.reduce((s,e)=>s+e.sets.filter(set=>!set.warmup&&set.kind!=="warmup").length,0),0),duration:current.reduce((n,w)=>n+w.duration,0)}
 }
 function RoutineTiles({routines,open}:{routines:Routine[],open:Props['open']}){
  return <div className="routine-tiles">{routines.map((r,i)=><button key={r.id} onClick={()=>open(r)} className={'routine-tile tone'+i%4}>
   <span><strong>{r.name}</strong><small>{r.exercises.length} exercices</small></span><i><ChevronRight size={17}/></i></button>)}</div>
 }
-export function Home({data,today,start,open,day,switchProfile,history,progress,programs}:Props&{start:(r?:Routine)=>void;switchProfile:()=>void;history:()=>void;progress:()=>void;programs:()=>void}){
+export function Home({library,tools,data,today,start,open,day,switchProfile,history,progress,programs}:Props&{library:()=>void;tools:()=>void;start:(r?:Routine)=>void;switchProfile:()=>void;history:()=>void;progress:()=>void;programs:()=>void}){
  const {week,today:r,done,next,routines}=schedule(data,today)
  const stats=weekly(data,today)
  const [offset,setOffset]=useState(0)
  const drag=useRef(0)
  const first=at(monday(today),offset*7)
- const goal=Math.max(1,week.filter(Boolean).length||routines.length)
+ const goal=data.weeklyGoal??4
  const complete=Math.min(1,stats.times.size/goal)
  const name=data.live?'Continuer la séance':done?'Refaire la séance':r?'Commencer la séance':'S’entraîner quand même'
  return <div className="home">
@@ -58,6 +58,7 @@ export function Home({data,today,start,open,day,switchProfile,history,progress,p
    {offset!==0&&<button className="week-next" aria-label="Semaine suivante" onClick={()=>setOffset(o=>o+1)}><ChevronRight size={13}/></button>}
   </section>
   {offset!==0&&<button className="week-reset" onClick={()=>setOffset(0)}>Revenir à cette semaine</button>}
+  <div className="home-links"><button onClick={library}><BookOpen size={18}/>Exercices<ChevronRight size={15}/></button><button onClick={tools}><Calculator size={18}/>Outils<ChevronRight size={15}/></button></div>
   <h2 className="section-title">Cette semaine</h2>
   <button className="stats" onClick={progress}><span><small>Volume</small><b>{number(stats.total/1000)} <em>t</em></b></span><span><small>Séries</small><b>{stats.sets}</b></span><span><small>Durée</small><b>{Math.round(stats.duration/60)} <em>min</em></b></span>
    <span className="goal"><i style={{background:'conic-gradient(var(--lime) '+complete*100+'%, #2d3035 0)'}}/><small>{stats.times.size}/{goal} jours</small></span></button>
@@ -78,7 +79,7 @@ function prescription(ex:Exercise){
  const values=sets.map(s=>(s.sec?mmss(s.sec):String(s.reps??'—')+' rép.')+(ex.eachSide?' par côté':'')+(s.kg?' · '+number(s.kg)+' kg':''))
  return new Set(values).size===1?sets.length+' × '+values[0]:sets.length+' séries'
 }
-export function RoutineSheet({r,close,start,edit,live,remove}:{remove?:()=>void;r:Routine;start:()=>void;edit:()=>void;live:boolean}&Close){
+export function RoutineSheet({r,close,start,edit,live,remove,duplicate}:{duplicate:()=>void;remove?:()=>void;r:Routine;start:()=>void;edit:()=>void;live:boolean}&Close){
  const [index,setIndex]=useState(-1)
  const [deleting,setDeleting]=useState(false)
  return <Sheet title={r.name} close={close}>
@@ -87,6 +88,7 @@ export function RoutineSheet({r,close,start,edit,live,remove}:{remove?:()=>void;
     <button aria-expanded={index===i} onClick={()=>setIndex(index===i?-1:i)}><i>{i+1}</i><span><b>{x.name}</b><small>{prescription(x)}</small></span><ChevronRight size={17}/></button>
     {index===i&&<div className="ex-details"><Technique art={x.art}/>{x.notes&&<p>{x.notes}</p>}<div><Clock3 size={15}/> {x.rest?'Repos · '+mmss(x.rest):'Sans repos'}</div>{x.sets.map((s,k)=><p key={k}>{s.warmup?'Échauffement':'Série'} {k+1} · {s.sec?mmss(s.sec):s.reps+' rép.'}{s.kg?' · '+number(s.kg)+' kg':''}</p>)}</div>}
    </li>)}</ol>
+   <button className="row" onClick={duplicate}><Plus size={17}/>Dupliquer la séance</button>
    {remove&&<button className="row danger" onClick={()=>deleting?remove():setDeleting(true)}>{deleting?'Confirmer la suppression de cette séance':'Supprimer cette séance du programme'}</button>}
    <div className="sheet-bottom"><button className="round" aria-label="Modifier la séance" onClick={edit}><Pencil size={18}/></button><button className="primary" onClick={start}><Play size={14} fill="currentColor"/>{live?'Reprendre la séance en cours':'Commencer la séance'}</button></div>
  </Sheet>
@@ -120,6 +122,13 @@ export function EditPlan({plan,data,update,close}:Modify&Close&{plan:number}){
  const [label,setLabel]=useState(planLabel(data,plan))
  const [remove,setRemove]=useState(false)
  const list=data.routines.filter(r=>r.plan===plan)
+ function move(r:Routine,amount:number){
+  const routines=data.routines.slice()
+  const a=routines.indexOf(r),b=routines.indexOf(list[list.indexOf(r)+amount])
+  if(a<0||b<0)return
+  ;[routines[a],routines[b]]=[routines[b],routines[a]]
+  update({routines})
+ }
  function duplicate(){
   const p=Math.max(3,...data.routines.map(r=>r.plan))+1
   update({plan:p,routines:[...data.routines,...list.map(r=>({...structuredClone(r),id:crypto.randomUUID(),plan:p}))],planNames:{...data.planNames,[p]:label+' · Copie'}})
@@ -128,6 +137,7 @@ export function EditPlan({plan,data,update,close}:Modify&Close&{plan:number}){
  return <Sheet title="Modifier le programme" close={close}>
    <label className="sheet-label">Nom du programme<input maxLength={70} value={label} onChange={e=>setLabel(e.target.value)}/></label>
    <button className="primary" disabled={!label.trim()} onClick={()=>{update({planNames:{...data.planNames,[plan]:label.trim()}});close()}}>Enregistrer</button>
+   {list.length>1&&<><h3>Ordre de rotation</h3>{list.map((r,i)=><div className="order-routine" key={r.id}><span>{r.name}</span><button aria-label={'Monter '+r.name} disabled={!i} onClick={()=>move(r,-1)}>↑</button><button aria-label={'Descendre '+r.name} disabled={i===list.length-1} onClick={()=>move(r,1)}>↓</button></div>)}</>}
    <button className="row" onClick={duplicate}><Plus size={18}/>Dupliquer le programme</button>
    {plan>3&&list.length<data.routines.length&&<button className="row danger" onClick={()=>{if(!remove)return setRemove(true);const rest=data.routines.filter(r=>r.plan!==plan);update({plan:rest[0].plan,routines:rest});close()}}>{remove?'Confirmer la suppression':'Supprimer le programme'}</button>}
  </Sheet>
@@ -140,7 +150,7 @@ function saveFile(filename:string,contents:string,type:string){
  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove()
  setTimeout(()=>URL.revokeObjectURL(url),12000)
 }
-export function Programs({data,today,update,day,open,back,create,show,editPlan}:Props&Modify&{back:()=>void;create:()=>void;show:(text:string)=>void;editPlan:(plan:number)=>void}){
+export function Programs({data,today,update,day,open,back,create,show,editPlan,createPlan}:Props&Modify&{createPlan:()=>void;back:()=>void;create:()=>void;show:(text:string)=>void;editPlan:(plan:number)=>void}){
  const {routines,week,today:next}=schedule(data,today)
  const [more,setMore]=useState(false)
  const [folded,setFolded]=useState<number[]>([])
@@ -172,6 +182,7 @@ export function Programs({data,today,update,day,open,back,create,show,editPlan}:
    {plans.map(plan=><section className="folder" key={plan}><header><button aria-expanded={!folded.includes(plan)} onClick={()=>setFolded(f=>f.includes(plan)?f.filter(n=>n!==plan):[...f,plan])}><Folder size={15}/><b>{planLabel(data,plan)}</b><small>{data.routines.filter(r=>r.plan===plan).length}</small><ChevronRight size={14}/></button><button aria-label={'Modifier le programme '+plan} onClick={()=>editPlan(plan)}><Ellipsis size={19}/></button></header>
     {!folded.includes(plan)&&<RoutineTiles routines={data.routines.filter(r=>r.plan===plan)} open={open}/>}</section>)}
    <button className="primary" onClick={create}><Plus size={19}/>Créer une séance</button>
+   <button className="secondary" onClick={createPlan}><Folder size={18}/>Nouveau programme</button>
    <button className="secondary" onClick={()=>editPlan(data.plan)}><NotebookPen size={18}/>Gérer le programme actif</button>
    {more&&<Sheet title="Muscles sollicités" close={()=>setMore(false)}><p>Nombre de séries prévues par muscle principal, hors échauffement.</p>
     {groups.map(([m,n])=><div className="muscle-count" key={m}><span>{labels[m]||m}</span><meter min={0} max={groups[0][1]} value={n}/><b>{n}</b></div>)}

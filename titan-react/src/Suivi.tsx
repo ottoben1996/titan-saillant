@@ -1,8 +1,13 @@
+import {recoverExtras} from './recover'
 import { useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowDownToLine, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, CircleDashed, Clock3, Dumbbell, FileText, HeartPulse, History, Plus, Ruler, Scale, Settings2, Share, Trophy, UserRound, X } from 'lucide-react'
-import type { Measurement, UserData, Workout } from './model'
+import { ArrowDownToLine, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, CircleDashed, Clock3, Dumbbell, FileText, HeartPulse, History, Ruler, Scale, Settings2, Share, Trophy, UserRound, X } from 'lucide-react'
+import type { UserData, Workout } from './model'
 import { volume } from './model'
+import Measurements from './Measurements'
+import { updateReading } from './measurementData'
+import Photos from './Photos'
+import TrainingOptions from './TrainingOptions'
 import { decimal, durationLabel, localDay, parseBackup, periods, recordsOf, workshopDay, workSets } from './suiviData'
 import { readHealthMeasurements, readWorkoutBackup } from './suiviImport'
 import './suivi.css'
@@ -18,7 +23,7 @@ type Props = {
   version?: string
 }
 
-type Panel = 'settings' | 'measurement' | 'about' | 'report'
+type Panel = 'settings' | 'measurement' | 'weight' | 'about' | 'report'
 const fullDate = new Intl.DateTimeFormat('fr-FR', {day:'numeric', month:'long', year:'numeric'})
 const monthDate = new Intl.DateTimeFormat('fr-FR', {month:'long', year:'numeric'})
 const shortDay = new Intl.DateTimeFormat('fr-FR', {weekday:'short'})
@@ -38,15 +43,15 @@ function Sheet({title, close, children}: {title:string;close:()=>void;children:R
   </dialog>
 }
 
-function Progress({data, history, start, open, onShare}: {
-  data:UserData; history:()=>void;start?:()=>void;open:(panel:Panel)=>void;onShare:()=>void
+function Progress({data, update, history, start, open, onShare}: {
+  data:UserData; update:Props['update']; history:()=>void;start?:()=>void;open:(panel:Panel)=>void;onShare:()=>void
 }) {
   const [days, setDays] = useState(7)
   const [current, previous] = useMemo(()=>periods(data.history, days),[data.history,days])
   const [last30] = useMemo(()=>periods(data.history, 30),[data.history])
   const records = useMemo(()=>recordsOf(data.history),[data.history])
   const measured = newest(data.measurements).find((measurement)=>measurement.kg > 0)
-  const measuredWaist = data.measurements.some((measurement)=>measurement.waist || measurement.hip)
+  const measuredWaist = data.measurements.some(({waist, hip, fat, details})=>waist || hip || fat || Object.keys(details ?? {}).some(key=>key!=='kg'))
   const now = new Date()
   const monday = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay()+6)%7))
   const thisWeek = data.history.filter((workout)=>workshopDay(workout.date) >= monday && workshopDay(workout.date) <= localDay(now))
@@ -69,13 +74,13 @@ function Progress({data, history, start, open, onShare}: {
         <p>Chaque chiffre ici vient de ce que tu enregistres. Rien n’est estimé nulle part.</p>
         <div className="suivi-checks">
           {!data.history.length && <button onClick={start || history}><CircleDashed size={15}/>Enregistre ta première séance<ChevronRight size={16}/></button>}
-          {!measured && <button onClick={()=>open('measurement')}><CircleDashed size={15}/>Note ton poids corporel<ChevronRight size={16}/></button>}
+          {!measured && <button onClick={()=>open('weight')}><CircleDashed size={15}/>Note ton poids corporel<ChevronRight size={16}/></button>}
           {!measuredWaist && <button onClick={()=>open('measurement')}><CircleDashed size={15}/>Prends tes mensurations<ChevronRight size={16}/></button>}
         </div>
       </Card>}
       <div className="suivi-hero-pair">
         <section><span>VOLUME · 30 J</span><strong>{decimal(last30.reduce((sum,workout)=>sum+volume(workout),0)/1000)} <small>t</small></strong></section>
-        <button onClick={()=>open('measurement')}><span>POIDS</span><strong>{measured ? decimal(measured.kg) : '—'} {measured && <small>kg</small>}</strong>{!measured && <small>Ajouter le tien</small>}</button>
+        <button onClick={()=>open('weight')}><span>POIDS</span><strong>{measured ? decimal(measured.kg) : '—'} {measured && <small>kg</small>}</strong>{data.weightGoal ? <small>Objectif {decimal(data.weightGoal)} kg</small> : !measured && <small>Ajouter le tien</small>}</button>
       </div>
       <Card title="Comparer tes périodes">
         <div className="suivi-chips" aria-label="Période">
@@ -86,13 +91,19 @@ function Progress({data, history, start, open, onShare}: {
         </tbody></table> : <p>Enregistre une séance pour commencer la comparaison.</p>}
       </Card>
       <Card title="Bilan de la semaine">
-        <strong className="suivi-score">{activeWeekDays} / 4</strong>
-        <p>Jours actifs sur ton objectif hebdomadaire</p>
+        <strong className="suivi-score">{activeWeekDays} / {data.weeklyGoal ?? 4}</strong>
+        <label className="suivi-toggle">Objectif hebdomadaire
+          <select value={data.weeklyGoal ?? 4} onChange={(event)=>update({weeklyGoal:Number(event.target.value)})}>
+            {[1,2,3,4,5,6,7].map(day=><option key={day} value={day}>{day} {day===1?'jour':'jours'}</option>)}
+          </select>
+        </label>
         <p>{thisWeek.length ? thisWeek.length+' séances · '+metrics[1].calculate(thisWeek)+' séries · '+metrics[3].calculate(thisWeek) : 'Tes séances de cette semaine apparaîtront ici.'}</p>
       </Card>
       <Card title="Records personnels">
         {records.length ? <ul className="suivi-list">{records.map((item,index)=><li key={item.name+index}><Trophy size={18}/><span>{item.name}<small>{fullDate.format(asDate(item.date))}</small></span><strong>{item.label}</strong></li>)}</ul> : <p>Les meilleures séries de tes séances apparaîtront ici.</p>}
       </Card>
+      <button className="suivi-row" onClick={()=>open('measurement')}><Ruler size={17}/> Suivre les mensurations <ChevronRight size={16}/></button>
+      <Photos profile={data.profile}/>
     </div>
   </>
 }
@@ -111,8 +122,8 @@ function Profile({data,changeProfile,history,open}: {data:UserData;changeProfile
     <button className="suivi-switch" onClick={changeProfile}><UserRound size={17}/> Changer de profil</button>
     <div className="suivi-stack">
       <Card title="Mesures">
-        <MeasurementList measurements={data.measurements}/>
-        <button className="suivi-outline" onClick={()=>open('measurement')}><Plus size={17}/> Ajouter une mesure</button>
+        <p>{data.measurements.length ? Math.max(0,new Set(data.measurements.map(({date})=>workshopDay(date))).size)+' jours avec des mesures' : 'Suis ton poids et tes mensurations.'}</p>
+        <button className="suivi-outline" onClick={()=>open('measurement')}>Ouvrir les mesures <ChevronRight size={15}/></button>
       </Card>
       <Card title="Historique">
         <div className="suivi-summary">
@@ -125,38 +136,6 @@ function Profile({data,changeProfile,history,open}: {data:UserData;changeProfile
       <button className="suivi-row" onClick={()=>open('about')}><img src="./img/titan.png" alt="" width="20"/>À propos de TITAN<ChevronRight size={18}/></button>
     </div>
   </>
-}
-
-function MeasurementList({measurements}: {measurements:Measurement[]}) {
-  return measurements.length ? <ul className="suivi-list">
-    {newest(measurements).slice(0,8).map((value,index)=><li key={value.date+index}><Scale size={17}/><span>{fullDate.format(asDate(value.date))}<small>{[value.waist && 'Taille '+value.waist+' cm', value.hip && 'Hanches '+value.hip+' cm', value.fat && value.fat+' %'].filter(Boolean).join(' · ')}</small></span><strong>{value.kg ? decimal(value.kg)+' kg' : '—'}</strong></li>)}
-  </ul> : <p>Ajoute ton poids et tes mensurations pour suivre leur évolution.</p>
-}
-
-function MeasurementForm({data,update,close}: Pick<Props,'data'|'update'> & {close:()=>void}) {
-  const [startDate,setStartDate] = useState(localDay(new Date()))
-  const measurement = data.measurements.find((entry)=>workshopDay(entry.date)===startDate)
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const fields = new FormData(e.currentTarget)
-    const field = (name:string)=>Number(fields.get(name)) || undefined
-    const kg = field('kg') || 0
-    const waist = field('waist'), hip = field('hip'), fat = field('fat')
-    if (!kg && !waist && !hip && !fat) return
-    const entry:Measurement = {date:startDate,kg,waist,hip,fat}
-    update({measurements:[entry,...data.measurements.filter((entry)=>workshopDay(entry.date)!==startDate)]})
-    close()
-  }
-  return <form className="suivi-form" onSubmit={submit}>
-    <label>Date<input type="date" required value={startDate} max={localDay(new Date())} onChange={(e)=>setStartDate(e.target.value)}/></label>
-    <div className="suivi-fields" key={startDate}>
-      <label>Poids (kg)<input name="kg" type="number" step=".1" inputMode="decimal" min="1" max="500" defaultValue={measurement?.kg || undefined}/></label>
-      <label>Tour de taille (cm)<input name="waist" type="number" step=".1" inputMode="decimal" min="1" max="400" defaultValue={measurement?.waist}/></label>
-      <label>Tour de hanches (cm)<input name="hip" type="number" step=".1" inputMode="decimal" min="1" max="400" defaultValue={measurement?.hip}/></label>
-      <label>Masse grasse (%)<input name="fat" type="number" step=".1" inputMode="decimal" min="1" max="100" defaultValue={measurement?.fat}/></label>
-    </div>
-    <button className="suivi-primary" type="submit">Enregistrer la mesure</button>
-  </form>
 }
 
 function HistoryPage({data,update,back}: Pick<Props,'data'|'update'|'back'>) {
@@ -260,16 +239,17 @@ function DeviceSettings({data,update}:Pick<Props,'data'|'update'>) {
       if (health) {
         const readings = await readHealthMeasurements(file)
         if (!readings.length) throw new Error('Cet export ne contient aucun poids lisible.')
-        const existing = new Map(data.measurements.map((entry)=>[workshopDay(entry.date),entry]))
-        let added = 0
-        for (const measure of readings) {
-          const key = workshopDay(measure.date)
-          const old = existing.get(key)
-          if (old?.kg) continue
-          existing.set(key,{...old,...measure})
-          added++
+        const existing = new Set(data.measurements.filter(entry=>entry.kg>0).map(entry=>workshopDay(entry.date)))
+        const additions = readings.filter(entry=>!existing.has(workshopDay(entry.date)))
+        const added = additions.length
+        if (added) {
+          const byDate = new Map(data.measurements.map(entry=>[entry.date,entry]))
+          for (const {date,kg} of additions) {
+            const row = byDate.get(date)
+            byDate.set(date,updateReading(row?[row]:[],date,'kg',{value:kg})[0])
+          }
+          update({measurements:[...byDate.values()]})
         }
-        if (added) update({measurements:Array.from(existing.values())})
         setWarning(added ? added+' mesures de poids importées.' : 'Ces mesures existent déjà dans ton profil.')
       } else {
         if (data.live) throw new Error('Termine la séance en cours avant de restaurer un profil.')
@@ -289,11 +269,16 @@ function DeviceSettings({data,update}:Pick<Props,'data'|'update'>) {
       <label className="suivi-toggle">Compte à rebours<select aria-label="Compte à rebours" value={data.settings.countdown} onChange={(e)=>update({settings:{...data.settings,countdown:Number(e.target.value)}})}>{[0,3,5,10].map((n)=><option key={n} value={n}>{n ? n+' s' : 'Désactivé'}</option>)}</select></label>
       <label className="suivi-toggle">Préparation et changement de côté<select aria-label="Temps de préparation" value={data.settings.preparation??5} onChange={(e)=>update({settings:{...data.settings,preparation:Number(e.target.value)}})}>{[0,3,5,10].map(n=><option key={n} value={n}>{n?n+' s':'Désactivé'}</option>)}</select></label>
     </Card>
+    <TrainingOptions data={data} update={update}/>
     <Card title="Sauvegarde">
       <button className="suivi-row" onClick={exportBackup}><ArrowDownToLine size={17}/>Exporter ce profil</button>
       <button className="suivi-row" onClick={()=>backupInput.current?.click()} disabled={working || !!data.live}><FileText size={17}/>Importer une sauvegarde</button>
       <input ref={backupInput} hidden type="file" accept=".json,.zip" onChange={(e)=>{void importFile(e.target.files?.[0],false);e.target.value=''}}/>
       {candidate && <div className="suivi-restore"><p>Cette sauvegarde contient {candidate.history?.length ?? 0} séances et {candidate.measurements?.length ?? 0} mesures. La restauration remplace les données de ce profil. {!candidate.routines?.length&&'Les programmes actuels seront conservés.'}</p>
+        {!!(candidate.measurements?.length||candidate.customExercises?.length||candidate.favorites?.length)&&<>
+          <p>Pour conserver tes séances et programmes actuels, ajoute uniquement les mesures, favoris et exercices personnels manquants.</p>
+          <button className="suivi-outline" disabled={!!data.live} onClick={()=>{update(recoverExtras(data,candidate));setCandidate(null);setWarning('Mesures et bibliothèque complétées. Séances et programmes conservés.')}}>Ajouter uniquement les éléments manquants</button>
+        </>}
         <button className="suivi-outline" onClick={()=>setCandidate(null)}>Annuler</button>
         <button className="suivi-primary" disabled={!!data.live} onClick={()=>{update(candidate);setCandidate(null);setWarning('Sauvegarde restaurée.')}}>Restaurer</button>
       </div>}
@@ -322,11 +307,11 @@ export default function Suivi({page,data,update,changeProfile,back,history,start
     } catch (error) {if (!(error instanceof DOMException && error.name==='AbortError')) setPanel('report')}
   }
   return <div className="suivi">
-    {page==='progress' && <Progress data={data} history={history} start={start} open={setPanel} onShare={()=>void share()}/>}
+    {page==='progress' && <Progress data={data} update={update} history={history} start={start} open={setPanel} onShare={()=>void share()}/>}
     {page==='profile' && <Profile data={data} changeProfile={changeProfile} history={history} open={setPanel}/>}
     {page==='history' && <HistoryPage data={data} update={update} back={back}/>}
     {notice && <p className="suivi-message" role="status" onClick={()=>setNotice('')}>{notice}</p>}
-    {panel==='measurement' && <Sheet title="Ajouter une mesure" close={close}><MeasurementForm data={data} update={update} close={close}/></Sheet>}
+    {(panel==='measurement'||panel==='weight') && <Sheet title="Mesures" close={close}><Measurements data={data} update={update} initialKind={panel==='weight'?'kg':'waist'}/></Sheet>}
     {panel==='settings' && <Sheet title="Réglages" close={close}><DeviceSettings data={data} update={update}/></Sheet>}
     {panel==='about' && <Sheet title="À propos de TITAN" close={close}><div className="suivi-links">
       <p>Version {version} · Based on GymMane by InlitX</p>

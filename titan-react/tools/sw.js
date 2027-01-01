@@ -2,6 +2,7 @@ const files=/*MANIFEST*/[]
 const prefix='titan-react:'+self.registration.scope+':'
 const cacheName=prefix+/*VERSION*/0
 const resolve=path=>new URL(path,self.registration.scope).href
+const extra=new Map((/*LAZY*/[]).map(([path,sha])=>[resolve(path),sha]))
 const urls=new Set(files.map(([path])=>resolve(path)))
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
@@ -29,6 +30,17 @@ self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url)
   url.search=''
   const key=url.href===resolve('./')?resolve('index.html'):url.href
+  if(extra.has(key)){
+    event.respondWith((async()=>{
+      const store=await caches.open(cacheName)
+      const hit=await store.match(key)
+      if(hit)return hit
+      const response=await fetch(key,{integrity:'sha256-'+extra.get(key)})
+      if(response.ok)await store.put(key,response.clone()).catch(()=>{})
+      return response
+    })())
+    return
+  }
   if(!urls.has(key))return
   event.respondWith((async()=>{
     const r=await (await caches.open(cacheName)).match(key)

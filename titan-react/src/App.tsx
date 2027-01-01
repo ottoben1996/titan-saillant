@@ -1,3 +1,4 @@
+import {prepareRoutine} from './training'
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowRight,Calendar,ChartNoAxesCombined,CircleUserRound,House,Play,X,ChevronLeft} from 'lucide-react'
 import type {UserData,Profile,Routine,Workout,Live} from './model'
@@ -8,10 +9,12 @@ import {mmss} from './model'
 import {Home,Programs,Sheet,RoutineSheet,StartSheet,DayPicker,EditPlan} from './Dashboard'
 import Session from './Session'
 import Suivi from './Suivi'
+const Library=lazy(()=>import('./Library'))
+const Tools=lazy(()=>import('./Tools'))
 const RoutineEditor=lazy(()=>import('./RoutineEditor'))
 
 type Page='home'|'program'|'progress'|'profile'|'history'|'session'|'choose'
-type Panel={type:'start'}|{type:'routine',r:Routine}|{type:'day',day:number}|{type:'edit',r:Routine}|{type:'plan',plan:number}
+type Panel={type:'library'|'tools'}|{type:'start'}|{type:'routine',r:Routine}|{type:'day',day:number}|{type:'edit',r:Routine}|{type:'plan',plan:number}
 const storageError='Enregistrement impossible. Vérifie l’espace disponible et exporte ta sauvegarde avant de fermer TITAN.'
 export function Logo(){return <div className="brand"><img width="36" height="36" alt="" src="./img/titan.png"/><span>TITAN</span></div>}
 function Chooser({onSelect,back}:{onSelect:(p:Profile)=>void;back?:()=>void}){
@@ -85,7 +88,7 @@ export default function App(){
     if(data.live)return resume()
     if(!r)return setPanel({type:'start'})
     if(!r.exercises.length)return setPanel({type:'edit',r})
-    update({live:createLive(structuredClone(r),data.settings,data.history)})
+    update({live:createLive(prepareRoutine(r,data.settings,data.history),data.settings,data.history)})
     go('session')
   }
   const onChange=useCallback((live:Live)=>update({live}),[update])
@@ -99,28 +102,30 @@ export default function App(){
   const close=()=>setPanel(null)
   const dock=data&&page!=='session'&&page!=='choose'
   const edit=(r:Routine)=>setPanel({type:'edit',r})
-  const newRoutine=(day=0)=>edit({id:'routine-'+crypto.randomUUID(),day,name:'Nouvelle séance',plan:data!.plan,exercises:[]})
+  const newRoutine=(day=0,plan=data!.plan)=>edit({id:'routine-'+crypto.randomUUID(),day,name:'Nouvelle séance',plan,exercises:[]})
   const navItems=[['home','Accueil',House],['program','Programme',Calendar],['session',data?.live?'Reprendre':'Démarrer',Play],['progress','Progrès',ChartNoAxesCombined],['profile','Profil',CircleUserRound]] as const
   return <>
     {page==='choose'&&<Chooser onSelect={choose} back={data?()=>go(previous):undefined}/>}
-    {data&&page!=='choose'&&data.live&&<div className="live-layer" hidden={page!=='session'}><Session minimized={page!=='session'} key={data.live.id} live={data.live} settings={data.settings} onChange={onChange} onMinimize={()=>go('home')} onEnd={finish}/></div>}
+    {data&&page!=='choose'&&data.live&&<div className="live-layer" hidden={page!=='session'}><Session customExercises={data.customExercises} minimized={page!=='session'} key={data.live.id} live={data.live} settings={data.settings} onChange={onChange} onMinimize={()=>go('home')} onEnd={finish}/></div>}
     {dock&&<>
     <main className={'screen'+(data.live?' parked':'')} key={page}>
-      {page==='home'&&<Home {...{data,today,start,open,switchProfile}} history={goHistory} progress={()=>go('progress')} programs={()=>go('program')} day={day=>setPanel({type:'day',day})}/>}
-      {page==='program'&&<Programs {...{data,today,update,open,show}} back={()=>go('home')} day={day=>setPanel({type:'day',day})} create={()=>newRoutine()} editPlan={plan=>setPanel({type:'plan',plan})}/>}
-      {(page==='progress'||page==='profile'||page==='history')&&<Suspense fallback={<div className="wait">Chargement…</div>}><Suivi page={page} data={data} update={update} changeProfile={switchProfile} back={()=>go(page==='history'?previous:'home')} history={goHistory} start={()=>start()}/></Suspense>}
+      {page==='home'&&<Home library={()=>setPanel({type:"library"})} tools={()=>setPanel({type:"tools"})} {...{data,today,start,open,switchProfile}} history={goHistory} progress={()=>go('progress')} programs={()=>go('program')} day={day=>setPanel({type:'day',day})}/>}
+      {page==='program'&&<Programs {...{data,today,update,open,show}} back={()=>go('home')} day={day=>setPanel({type:'day',day})} create={()=>newRoutine()} createPlan={()=>newRoutine(1,Math.max(3,...data.routines.map(r=>r.plan))+1)} editPlan={plan=>setPanel({type:'plan',plan})}/>}
+      {(page==='progress'||page==='profile'||page==='history')&&<Suspense fallback={<div className="wait">Chargement…</div>}><Suivi version="3.1.0" page={page} data={data} update={update} changeProfile={switchProfile} back={()=>go(page==='history'?previous:'home')} history={goHistory} start={()=>start()}/></Suspense>}
     </main>
     <div className="dock-wrap">
       {data.live&&<button className="mini" onClick={resume}><span><small>{data.live.pausedAt?'En pause':'En cours'}</small><b>{data.live.routine.exercises[data.live.i]?.name||data.live.routine.name}</b></span><MiniTime live={data.live}/><i><Play size={16} fill="currentColor"/></i></button>}
       <nav className="dock" aria-label="Navigation principale">{navItems.map(([id,text,Icon])=><button key={id} aria-current={page===id?'page':undefined} onClick={()=>id==='session'?start():go(id)}><i><Icon size={id==='session'?18:21} strokeWidth={1.85} fill={id==='session'||(id==='home'&&page===id)?'currentColor':'none'}/></i><span>{text}</span></button>)}</nav>
     </div>
-    {panel?.type==='routine'&&<RoutineSheet r={panel.r} close={close} start={()=>start(panel.r)} live={!!data.live} remove={data.routines.filter(x=>x.plan===panel.r.plan).length>1&&panel.r.id!==data.live?.routine.id?()=>{update({routines:data.routines.filter(x=>x.id!==panel.r.id)});close()}:undefined} edit={()=>edit(panel.r)}/>}
+    {panel?.type==='library'&&<Suspense fallback={<div className="wait">Ouverture…</div>}><Library data={data} save={update} close={close}/></Suspense>}
+    {panel?.type==='tools'&&<Suspense fallback={<div className="wait">Ouverture…</div>}><Tools data={data} close={close}/></Suspense>}
+    {panel?.type==='routine'&&<RoutineSheet r={panel.r} duplicate={()=>edit({...structuredClone(panel.r),id:crypto.randomUUID(),day:0,name:panel.r.name+' · Copie'})} close={close} start={()=>start(panel.r)} live={!!data.live} remove={data.routines.filter(x=>x.plan===panel.r.plan).length>1&&panel.r.id!==data.live?.routine.id?()=>{update({routines:data.routines.filter(x=>x.id!==panel.r.id)});close()}:undefined} edit={()=>edit(panel.r)}/>}
     {panel?.type==='start'&&<StartSheet {...{data,start,open,close}} create={()=>newRoutine()}/>}
     {panel?.type==='day'&&<DayPicker {...{data,update,close,open}} day={panel.day} create={()=>newRoutine(panel.day)}/>}
     {panel?.type==='plan'&&<EditPlan {...{data,update,close}} plan={panel.plan}/>}
-    {panel?.type==='edit'&&<Suspense fallback={<div className="wait">Ouverture…</div>}><RoutineEditor routine={panel.r} onSave={r=>{
+    {panel?.type==='edit'&&<Suspense fallback={<div className="wait">Ouverture…</div>}><RoutineEditor customExercises={data.customExercises} favorites={data.favorites} routine={panel.r} onSave={r=>{
       const list=data.routines.some(x=>x.id===r.id)?data.routines.map(x=>x.id===r.id?r:x):[...data.routines,r]
-      update({routines:list});open(r)
+      update({routines:list,...(data.routines.some(x=>x.plan===r.plan)?{}:{plan:r.plan})});open(r)
     }} onClose={close}/></Suspense>}
     </>}
     {data&&page==='home'&&readUnfinished(data.profile)&&!sessionStorage.getItem('old.hidden.'+data.profile)&&<OldLive name={data.profile}/>}

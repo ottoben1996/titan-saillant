@@ -1,21 +1,25 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Dumbbell, Plus, Search, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Copy, Dumbbell, Plus, Search, Star, Trash2 } from 'lucide-react'
 import type { Exercise, Routine, SetEntry } from './model'
-import rawCatalog from './programs.catalog.json'
+import { addExercise, createCustomExercise, exercisesFor, fold, muscleName } from './exerciseLibrary'
 import './editor.css'
 
 type Props = {
   routine: Routine
+  customExercises?: Exercise[]
+  favorites?: string[]
   onSave: (routine: Routine) => void
   onClose: () => void
 }
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
-const catalog = Object.entries(rawCatalog).map(([id, [name, muscle, equipment, art, mode]]) => ({
-  id, name, muscle, equipment, art, mode, search: fold(`${name} ${equipment}`),
-})).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-
-type CatalogItem = typeof catalog[number]
+const setKinds = [
+  ['normal', 'Standard'],
+  ['warmup', 'Échauffement'],
+  ['drop', 'Dégressive'],
+  ['failure', 'À l’échec'],
+  ['restPause', 'Rest-pause'],
+  ['cluster', 'Cluster'],
+] as const
 
 function NumberField({ label, value, max, integer = true, onChange }: {
   label: string
@@ -56,19 +60,12 @@ function timed(exercise: Exercise) {
   return exercise.sets.some((set) => set.sec !== undefined && set.reps === undefined)
 }
 
-function nextSlot(exercises: Exercise[], id: string) {
-  const taken = new Set(exercises.map((exercise) => exercise.id))
-  if (!taken.has(id)) return id
-  let suffix = 2
-  while (taken.has(`${id}#${suffix}`)) suffix++
-  return `${id}#${suffix}`
-}
-
-export default function RoutineEditor({ routine, onSave, onClose }: Props) {
+export default function RoutineEditor({ routine, customExercises, favorites, onSave, onClose }: Props) {
   const [draft, setDraft] = useState(() => structuredClone(routine))
   const [open, setOpen] = useState<string>()
   const [picking, setPicking] = useState(false)
   const [query, setQuery] = useState('')
+  const [onlyFavorites, setOnlyFavorites] = useState(false)
   const [limit, setLimit] = useState(30)
   const [confirm, setConfirm] = useState<string>()
   const [discard, setDiscard] = useState(false)
@@ -78,11 +75,15 @@ export default function RoutineEditor({ routine, onSave, onClose }: Props) {
   const focused = useRef<HTMLElement | null>(null)
   const changed = useRef(false)
   const deferredQuery = useDeferredValue(query)
+  const catalog = useMemo(() => exercisesFor(customExercises).map((item) => ({
+    ...item, search: fold(`${item.name} ${item.equipment ?? ''} ${muscleName(item.muscle)}`),
+  })), [customExercises])
+  const favoriteIds = useMemo(() => new Set(favorites), [favorites])
 
   const results = useMemo(() => {
     const words = fold(deferredQuery).split(/\s+/).filter(Boolean)
-    return words.length ? catalog.filter((item) => words.every((word) => item.search.includes(word))) : catalog
-  }, [deferredQuery])
+    return catalog.filter((item) => (!onlyFavorites || favoriteIds.has(item.id)) && words.every((word) => item.search.includes(word)))
+  }, [catalog, deferredQuery, onlyFavorites, favoriteIds])
 
   useEffect(() => {
     const previous = document.activeElement
@@ -126,21 +127,15 @@ export default function RoutineEditor({ routine, onSave, onClose }: Props) {
     previousScroll.current = scroll.current?.scrollTop ?? 0
     focused.current = button
     setQuery('')
+    setOnlyFavorites(false)
     setLimit(30)
     setPicking(true)
   }
 
-  function add(item: CatalogItem | string) {
-    const custom = typeof item === 'string'
-    const name = custom ? item.trim() : item.name
-    if (!name) return
-    const id = nextSlot(draft.exercises, custom ? `custom-${Date.now().toString(36)}` : item.id)
-    const isTimed = !custom && (item.mode === 'time' || item.mode === 'cardio')
-    const exercise: Exercise = {
-      id, name, notes: '', rest: !custom && item.mode === 'cardio' ? 0 : 90,
-      sets: [{ ...(isTimed ? { sec: 30 } : { reps: 10 }) }],
-      ...(!custom ? { muscle: item.muscle, equipment: item.equipment, art: item.art } : {}),
-    }
+  function add(item: Exercise | string) {
+    const exercise = addExercise(draft, typeof item === 'string' ? createCustomExercise(item) : item)
+    if (!exercise.name) return
+    const { id } = exercise
     update((old) => ({ ...old, exercises: [...old.exercises, exercise] }))
     setOpen(id)
     setPicking(false)
@@ -184,11 +179,15 @@ export default function RoutineEditor({ routine, onSave, onClose }: Props) {
               <input ref={focusSearch} type="search" value={query} aria-label="Rechercher un exercice"
                 placeholder="Rechercher un exercice" onChange={(event) => { setQuery(event.target.value); setLimit(30) }} />
             </label>
+            <button type="button" className="editor-outline editor-favorites" aria-pressed={onlyFavorites} onClick={() => {
+              setOnlyFavorites((old) => !old)
+              setLimit(30)
+            }}><Star size={16}/> Favoris</button>
             <ul className="editor-results" aria-label="Catalogue">
               {results.slice(0, limit).map((item) => (
                 <li key={item.id}>
                   <button type="button" onClick={() => add(item)}>
-                    <span><strong>{item.name}</strong><small>{item.equipment}</small></span><Plus size={19} aria-hidden />
+                    <span><strong>{item.name}</strong><small>{item.custom ? 'Personnalisé' : item.equipment}</small></span><Plus size={19} aria-hidden />
                   </button>
                 </li>
               ))}
@@ -270,19 +269,31 @@ export default function RoutineEditor({ routine, onSave, onClose }: Props) {
                       </div>
                       <div className="editor-sets">
                         {exercise.sets.map((set, at) => (
-                          <div className="editor-set" key={at}>
-                            <span className="editor-set-index">{at + 1}</span>
-                            <NumberField label={time ? 'Temps (s)' : 'Rép.'} value={time ? set.sec : set.reps} max={time ? 7200 : 1000}
-                              onChange={(value) => setValue(exercise, at, time ? { sec: value ?? 0 } : { reps: value })} />
-                            <NumberField label="Poids (kg)" value={set.kg} max={5000} integer={false} onChange={(kg) => setValue(exercise, at, { kg })} />
-                            <button type="button" className="editor-warm" aria-pressed={set.warmup ?? false}
-                              aria-label={`Échauffement, série ${at + 1}`}
-                              onClick={() => setValue(exercise, at, set.warmup ? { warmup: false, kind: undefined } : { warmup: true, kind: 'warmup' })}
-                            >Éch.</button>
-                            <button type="button" className="editor-circle editor-delete" disabled={exercise.sets.length === 1}
-                              aria-label={`Supprimer la série ${at + 1}`} onClick={() => alter(exercise.id, (old) => ({
-                                ...old, sets: old.sets.filter((_, position) => position !== at),
-                              }))}><Trash2 size={16}/></button>
+                          <div className="editor-set-group" key={at}>
+                            <div className="editor-set">
+                              <span className="editor-set-index">{at + 1}</span>
+                              <NumberField label={time ? 'Temps (s)' : 'Rép.'} value={time ? set.sec : set.reps} max={time ? 7200 : 1000}
+                                onChange={(value) => setValue(exercise, at, time ? { sec: value ?? 0 } : { reps: value })} />
+                              <NumberField label="Poids (kg)" value={set.kg} max={5000} integer={false} onChange={(kg) => setValue(exercise, at, { kg })} />
+                              <button type="button" className="editor-circle" aria-label={`Dupliquer la série ${at + 1}`}
+                                onClick={() => alter(exercise.id, (old) => ({
+                                  ...old, sets: [...old.sets.slice(0, at + 1), { ...old.sets[at] }, ...old.sets.slice(at + 1)],
+                                }))}><Copy size={16}/></button>
+                              <button type="button" className="editor-circle editor-delete" disabled={exercise.sets.length === 1}
+                                aria-label={`Supprimer la série ${at + 1}`} onClick={() => alter(exercise.id, (old) => ({
+                                  ...old, sets: old.sets.filter((_, position) => position !== at),
+                                }))}><Trash2 size={16}/></button>
+                            </div>
+                            <label className="editor-set-kind">
+                              Type
+                              <select aria-label={`Type de la série ${at + 1}`} value={set.warmup ? 'warmup' : set.kind ?? 'normal'}
+                                onChange={(event) => {
+                                  const kind = event.target.value
+                                  setValue(exercise, at, { kind, warmup: kind === 'warmup' })
+                                }}>
+                                {setKinds.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                              </select>
+                            </label>
                           </div>
                         ))}
                       </div>

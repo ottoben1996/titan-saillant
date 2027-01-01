@@ -194,3 +194,12 @@ button.flash[role=status]{pointer-events:none}
 .greeting h1,.choices h1,.program-head h1{font-variation-settings:'wght' 850}
 .session-root .session-digits{font-variation-settings:'wght' 900,'wdth' 110}
 }
+.home-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
+.home-links button{display:flex;align-items:center;gap:9px;border-radius:16px;padding:15px 12px;background:#1c1e22;font-size:14px;font-weight:700}
+.home-links button svg:first-child{color:var(--lime)}
+.home-links button svg:last-child{margin-left:auto;color:#999}
+@media(max-width:365px){.home-links button{gap:5px;font-size:12px;padding:14px 8px}}
+.order-routine{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.order-routine span{flex:1}
+.order-routine button{flex:none;background:#2c2d30;width:44px;height:44px;text-align:center;border-radius:20px;font-size:20px}
+.order-routine button:disabled{opacity:.3}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { defaults, type Routine } from './model'
 import {
-  adjustClock, advanceClock, createLive, currentSetIndex, deferExercise, elapsedSeconds, expressPlan,
-  newClock, rateSet, secondsLeft, toggleClockPause, toggleSessionPause, toggleStopwatch, toWorkout,
+  addSet, adjustClock, advanceClock, changeSet, clearSet, createLive, currentSetIndex, deferExercise, elapsedSeconds, expressPlan,
+  insertExercise, newClock, rateSet, secondsLeft, startSetClock, toggleClockPause, toggleSessionPause, toggleStopwatch, toWorkout,
   undoSet, validateSet,
 } from './sessionState'
 
@@ -14,6 +14,44 @@ const routine: Routine = {
   ],
 }
 const settings = { ...defaults, countdown: 0 }
+
+describe('séries des vues Cartes et Liste', () => {
+  it('chronomètre la deuxième série même si la première reste à faire', () => {
+    const live = createLive(routine, settings, [])
+    const now = live.startedAt + 1_000
+    const target = { exerciseIndex: 2, setIndex: 1 }
+    const timing = startSetClock(live, settings, target, now)
+    expect(timing.i).toBe(2)
+    const restored = JSON.parse(JSON.stringify(timing))
+    const finished = advanceClock(restored, settings, now + 455_000)
+    expect(finished.done[2].slice(0, 3)).toEqual([null, { sec: 450 }, null])
+    expect(finished.clock?.kind).toBe('rest')
+    expect(clearSet(finished, target).done[2][1]).toBeNull()
+  })
+
+  it('modifie et valide une série sans dépendre de l’exercice affiché', () => {
+    const live = createLive(routine, settings, [])
+    const target = { exerciseIndex: 1, setIndex: 0 }
+    const completed = validateSet(changeSet(live, 0, { kg: 30 }, 1), settings, live.startedAt, target)
+    const corrected = changeSet(completed, 0, { reps: 8 }, 1)
+    expect(corrected.done[0][0]).toBeNull()
+    expect(corrected.done[1][0]).toMatchObject({ kg: 30, reps: 8 })
+    expect(addSet(corrected, 0).done[0]).toEqual([null, null])
+  })
+
+  it('protège les séries déjà validées lors du remplacement d’un exercice', () => {
+    const live = createLive(routine, settings, [])
+    const completed = validateSet(live, settings, live.startedAt)
+    expect(insertExercise(completed, routine.exercises[2], 0)).toBe(completed)
+    const added = insertExercise(completed, routine.exercises[2], null)
+    expect(added.done.slice(0, 3)).toEqual(completed.done)
+    expect(added.routine.exercises.at(-1)?.id).toBe('run#2')
+    expect(added.done.at(-1)).toEqual([null, null, null, null])
+    const replaced = insertExercise(added, routine.exercises[1], 2)
+    expect(replaced.done[2]).toEqual([null])
+    expect(replaced.done[0]).toEqual(completed.done[0])
+  })
+})
 
 describe('séance Focus React', () => {
   it('rattrape les échéances des deux côtés et du repos après une reprise', () => {

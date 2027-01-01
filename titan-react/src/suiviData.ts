@@ -1,10 +1,12 @@
-import type { Measurement, Routine, SetEntry, Settings, UserData, Workout } from './model'
+import type { BodyReading, CustomMeasure, Exercise, Measurement, Routine, SetEntry, Settings, UserData, Workout } from './model'
+import { customMeasureId, measureKinds } from './measurementData'
 
 const number = (value: unknown, min = 0, max = 1000000): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
 const text = (value: unknown, max = 250): value is string => typeof value === 'string' && value.length <= max
-const date = (value: unknown): value is string => text(value, 40) && Number.isFinite(Date.parse(value))
+const date = (value: unknown): value is string => text(value, 40) && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value) && Number.isFinite(Date.parse(value))
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const textId = (value:unknown):value is string => text(value)
 
 function every<T>(value: unknown, max: number, check: (entry: unknown) => entry is T): value is T[] {
   return Array.isArray(value) && value.length <= max && value.every(check)
@@ -25,23 +27,58 @@ function workout(value: unknown): value is Workout {
       record(item) && text(item.id) && text(item.name) && every(item.sets, 150, set))
 }
 
+function exercise(value:unknown):value is Exercise {
+  return record(value) && text(value.id) && text(value.name) && text(value.notes, 7500) && number(value.rest) &&
+    (value.eachSide===undefined || typeof value.eachSide==='boolean') &&
+    (value.muscle===undefined || text(value.muscle)) &&
+    (value.equipment===undefined || text(value.equipment)) &&
+    (value.art===undefined || text(value.art)) &&
+    every(value.sets,150,set)
+}
+
 function routine(value: unknown): value is Routine {
   return record(value) && text(value.id) && text(value.name) && number(value.plan, 0, 1000) && number(value.day, 0, 7) &&
-    every(value.exercises, 150, (item): item is Routine['exercises'][number] =>
-      record(item) && text(item.id) && text(item.name) && text(item.notes, 7500) && number(item.rest) &&
-      (item.eachSide === undefined || typeof item.eachSide === 'boolean') && every(item.sets, 150, set))
+    every(value.exercises,150,exercise)
+}
+
+const measurementIds = new Set(measureKinds.map(kind=>kind.id))
+function bodyReading(value:unknown):value is BodyReading {
+  return record(value) && number(value.value,0,1000000) &&
+    (value.left===undefined || number(value.left,0,400)) &&
+    (value.right===undefined || number(value.right,0,400)) &&
+    (value.low===undefined || number(value.low,0,300)) &&
+    (value.pulse===undefined || number(value.pulse,0,300)) &&
+    (value.note===undefined || text(value.note,200))
+}
+
+function customMeasure(value:unknown):value is CustomMeasure {
+  return record(value) && text(value.id,81) && customMeasureId(value.id) &&
+    text(value.name,40) && value.name.trim().length>0 && text(value.unit,8)
 }
 
 function measurement(value: unknown): value is Measurement {
   return record(value) && date(value.date) && number(value.kg, 0, 500) &&
     (value.waist === undefined || number(value.waist, 0, 400)) &&
     (value.hip === undefined || number(value.hip, 0, 400)) &&
-    (value.fat === undefined || number(value.fat, 0, 100))
+    (value.fat === undefined || number(value.fat, 0, 100)) &&
+    (value.details===undefined || (record(value.details) && Object.keys(value.details).length<=256 &&
+      Object.entries(value.details).every(([key,reading])=>(measurementIds.has(key) || customMeasureId(key)) && bodyReading(reading))))
 }
 
 function settings(value: unknown): value is Settings {
-  return record(value) && typeof value.sound === 'boolean' && typeof value.vibrate === 'boolean' &&
-    typeof value.awake === 'boolean' && typeof value.autoRest === 'boolean' && number(value.countdown, 0, 60) && (value.preparation === undefined || number(value.preparation,0,60))
+  return record(value) &&
+    (value.startView===undefined||['focus','cards','list'].includes(String(value.startView))) &&
+    (value.lightWeek===undefined||typeof value.lightWeek==='boolean') &&
+    (value.progressive===undefined||typeof value.progressive==='boolean') &&
+    (value.restOverride===undefined||number(value.restOverride,0,180)) &&
+    (value.increment===undefined||number(value.increment,0,5)) &&
+    typeof value.sound === 'boolean' && typeof value.vibrate === 'boolean' &&
+    typeof value.awake === 'boolean' && typeof value.autoRest === 'boolean' && number(value.countdown, 0, 60) &&
+    (value.preparation===undefined || number(value.preparation,0,60)) &&
+    (value.progressive===undefined || typeof value.progressive==='boolean') &&
+    (value.lightWeek===undefined || typeof value.lightWeek==='boolean') &&
+    (value.increment===undefined || number(value.increment,.1,50)) &&
+    (value.restOverride===undefined || number(value.restOverride,0,3600))
 }
 
 export function parseBackup(raw: string, profile: UserData['profile']): Partial<UserData> {
@@ -54,7 +91,12 @@ export function parseBackup(raw: string, profile: UserData['profile']): Partial<
     throw new Error('Cette sauvegarde appartient à un autre profil. Change de profil pour l’importer.')
   }
   if (!every(data.history, 10000, workout) || !every(data.routines, 500, routine) ||
-      !every(data.measurements, 10000, measurement) || !settings(data.settings) || !number(data.plan, 0, 1000)) {
+      !every(data.measurements, 10000, measurement) || !settings(data.settings) || !number(data.plan, 0, 1000) ||
+      (data.weightGoal!==undefined && !number(data.weightGoal,0,500)) ||
+      (data.weeklyGoal!==undefined && (!number(data.weeklyGoal,1,7) || !Number.isInteger(data.weeklyGoal))) ||
+      (data.favorites!==undefined && !every(data.favorites,10000,textId)) ||
+      (data.customExercises!==undefined && !every(data.customExercises,500,exercise)) ||
+      (data.customMeasures!==undefined && !every(data.customMeasures,200,customMeasure))) {
     throw new Error('Une partie de la sauvegarde est illisible. Les données actuelles sont conservées.')
   }
   const historyIds = new Set(data.history.map((item) => item.id))
@@ -71,6 +113,11 @@ export function parseBackup(raw: string, profile: UserData['profile']): Partial<
   return {
     history: data.history, routines: data.routines, measurements: data.measurements,
     settings: data.settings, plan: data.plan, rotation: data.rotation === true, planNames,
+    ...(data.weightGoal===undefined ? {} : {weightGoal:data.weightGoal}),
+    ...(data.weeklyGoal===undefined ? {} : {weeklyGoal:data.weeklyGoal}),
+    ...(data.favorites===undefined ? {} : {favorites:data.favorites}),
+    ...(data.customExercises===undefined ? {} : {customExercises:data.customExercises}),
+    ...(data.customMeasures===undefined ? {} : {customMeasures:data.customMeasures}),
   }
 }
 

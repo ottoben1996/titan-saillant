@@ -110,6 +110,52 @@
 .suivi-links a {color:var(--lime);border-bottom:1px solid #33353a;text-decoration:none}
 .suivi-report p {display:flex;align-items:center;gap:9px;padding-block:10px;border-bottom:1px solid #34363d}
 .suivi-report svg {color:var(--lime)}
+.measure-hub {display:grid;gap:12px}
+.measure-hub > .suivi-toggle select {max-width:62%;font-size:16px}
+.measure-hub h3,.measure-form h3 {margin:0;font-size:16px}
+.measure-current,.measure-goal {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:12px;
+  border:1px solid #303236;
+  border-radius:14px;
+  background:var(--surface);
+}
+.measure-current strong,.measure-goal strong {display:block;margin:4px 0;font-variant-numeric:tabular-nums}
+.measure-current .suivi-primary,.measure-hub > .suivi-outline {display:flex;align-items:center;justify-content:center;gap:7px}
+.measure-goal .suivi-outline,.measure-hub > .suivi-outline,.measure-actions .suivi-outline {margin:0;min-height:44px}
+.measure-hub .suivi-chips {margin:0}
+.measure-hub .suivi-chips button {min-height:44px}
+.measure-chart {margin:0;padding:4px 0 0}
+.measure-chart svg {display:block;width:100%;height:auto}
+.measure-chart figcaption {display:flex;justify-content:space-between;color:var(--muted);font-size:12px;gap:10px}
+.measure-chart ul {display:flex;flex-wrap:wrap;gap:8px 14px;padding:0;list-style:none;color:var(--muted);font-size:12px}
+.measure-chart li {display:flex;align-items:center;gap:6px}
+.measure-chart i {width:8px;height:8px;border-radius:50%}
+.measure-history {margin:0;padding:0;list-style:none;border-top:1px solid #33353a}
+.measure-history button {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  border-bottom:1px solid #33353a;
+  width:100%;
+  min-height:52px;
+  text-align:left;
+  padding:8px 0;
+  overflow-wrap:anywhere;
+}
+.measure-history strong,.measure-history small {display:block}
+.measure-history svg {color:var(--muted);flex:none}
+.measure-pages {display:flex;align-items:center;justify-content:center;gap:12px}
+.measure-pages button {min-width:44px;min-height:44px;display:grid;place-items:center;background:var(--surface);border-radius:11px}
+.measure-actions {display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px}
+.measure-form .measure-select-sides {display:flex;align-items:center;gap:9px;min-height:44px}
+.measure-select-sides input[type=checkbox] {width:19px;height:19px;min-height:0;accent-color:var(--lime);flex:none}
+.measure-delete {color:#ffa9a9;min-height:44px;padding-inline:8px;text-align:left}
 @media(max-width:365px) {
   .suivi {padding-inline:13px}
   .suivi h1 {font-size:27px}

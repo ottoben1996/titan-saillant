@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
-  ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Info, LockKeyhole,
+  ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, Info, List, LockKeyhole,
   Maximize, Minus, MoreVertical, Pause, Pin, Play, Plus, RotateCcw, SlidersHorizontal,
   Smartphone, Timer, X,
 } from 'lucide-react'
-import { mmss, volume, type SetEntry, type Settings, type Workout } from './model'
+import { mmss, volume, type Exercise, type SetEntry, type Settings, type Workout } from './model'
+import { exercisesFor, fold, muscleName } from './exerciseLibrary'
 import Technique from './Technique'
 import {
-  addSet, adjustClock, advanceClock, changeSet, currentSetIndex, deferExercise, elapsedSeconds,
-  estimatedSeconds, expressPlan, goToExercise, newClock, rateSet, readinessPlan, secondsLeft, stopwatchSeconds,
-  toggleClockPause, toggleSessionPause, toggleStopwatch, toWorkout, undoSet, validateSet,
-  type Clock, type Live,
+  addSet, adjustClock, advanceClock, changeSet, clearSet, currentSetIndex, deferExercise, elapsedSeconds,
+  estimatedSeconds, expressPlan, goToExercise, insertExercise, newClock, rateSet, readinessPlan, secondsLeft, stopwatchSeconds,
+  startSetClock, toggleClockPause, toggleSessionPause, toggleStopwatch, toWorkout, undoSet, validateSet,
+  type Clock, type Live, type SetTarget,
 } from './sessionState'
 import './session.css'
 
@@ -21,10 +22,17 @@ type Props = {
   onMinimize: () => void
   onEnd: (completed: Workout | null) => void
   settings: Settings
+  customExercises?: Exercise[]
 }
 
-type Editable = 'reps' | 'kg' | 'sec' | 'rest'
-type SheetMode = 'detail' | 'express' | 'defer' | 'readiness' | 'machine' | 'session' | 'note' | 'series' | 'edit' | 'rest' | 'summary' | 'discard'
+type Editable = 'reps' | 'kg' | 'sec' | 'rest' | 'km' | 'watts'
+type SheetMode = 'detail' | 'express' | 'defer' | 'readiness' | 'machine' | 'session' | 'note' | 'series' | 'edit' | 'rest' | 'summary' | 'discard' | 'overview' | 'exercise' | 'catalog'
+
+const fieldLabels: Record<Editable, string> = {
+  reps: 'Répétitions', kg: 'Poids (kg)', sec: 'Durée (secondes)', rest: 'Repos (secondes)',
+  km: 'Distance (km)', watts: 'Puissance (W)',
+}
+
 
 function useWholeSeconds(read: () => number, active: boolean) {
   const readRef = useRef(read)
@@ -166,7 +174,7 @@ function useWakeLock(awake: boolean) {
   }, [awake])
 }
 
-export default function Session({ live, minimized=false, onChange, onMinimize, onEnd, settings }: Props) {
+export default function Session({ live, minimized=false, onChange, onMinimize, onEnd, settings, customExercises }: Props) {
   const [expanded, setExpanded] = useState(false)
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState<SheetMode | null>(null)
@@ -174,6 +182,12 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
   const [tired, setTired] = useState(false)
   const [sore, setSore] = useState(false)
   const [edit, setEdit] = useState<Editable>('reps')
+  const [editTarget, setEditTarget] = useState<SetTarget | null>(null)
+  const [sheetExercise, setSheetExercise] = useState<number | null>(null)
+  const [replaceExercise, setReplaceExercise] = useState<number | null>(null)
+  const [query, setQuery] = useState('')
+  const [catalogLimit, setCatalogLimit] = useState(30)
+  const catalogQuery = useDeferredValue(query)
   const [draft, setDraft] = useState('')
   const [holdingUnlock, setHoldingUnlock] = useState(false)
   const unlockTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -183,14 +197,24 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
   const current = useRef({ live, settings, onChange })
   current.current = { live, settings, onChange }
   const exercise = live.routine.exercises[live.i]
-  const j = currentSetIndex(live)
+  const j = live.clock?.setIndex ?? currentSetIndex(live)
   const entry = exercise?.sets[j]
   const clock = live.clock
   const rest = clock?.kind === 'rest'
   const holding = clock != null && clock.kind !== 'rest' && clock.kind !== 'intro'
   const paused = live.pausedAt != null
   const timed = (entry?.sec ?? 0) > 0
+  const listView = live.view === 'list'
+  const cardsView = live.view === 'cards'
+  const focusedExercise = live.routine.exercises[sheetExercise ?? live.i]
   const completedSets = useMemo(() => live.done.reduce((total, sets) => total + sets.filter(Boolean).length, 0), [live.done])
+  const plannedSets = useMemo(() => live.routine.exercises.reduce((total, item) => total + item.sets.length, 0), [live.routine])
+  const totalVolume = useMemo(() => volume(toWorkout(live)), [live.done, live.routine])
+  const matches = useMemo(() => {
+    if (sheet !== 'catalog') return []
+    const search = fold(catalogQuery)
+    return exercisesFor(customExercises).filter(item => fold([item.name, muscleName(item.muscle), item.equipment].join(' ')).includes(search))
+  }, [sheet, catalogQuery, customExercises])
   const allDone = useMemo(() => !live.done.some(sets => sets.some(set => !set)), [live.done])
   const estimate = useMemo(() => estimatedSeconds(live), [live.routine, live.done])
   const proposal = useMemo(() => sheet === 'express' ? expressPlan(live, minutes) : null, [live, minutes, sheet])
@@ -246,8 +270,12 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
   }, [clock, paused])
 
   useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = 0
-  }, [live.i, live.view])
+    if (!listView && bodyRef.current) bodyRef.current.scrollTop = 0
+  }, [live.i, live.view, listView])
+
+  useEffect(() => {
+    if (listView && !minimized) bodyRef.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [listView, minimized])
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -275,34 +303,32 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
     }).catch(() => { soundUnlocked.current = false; element.muted = false })
   }
 
-  function closeSheet() { setSheet(null) }
-  function openSheet(mode: SheetMode) {
+  function closeSheet() { setSheet(null); setSheetExercise(null) }
+  function openSheet(mode: SheetMode, index: number | null = null) {
     setMenu(false)
+    setSheetExercise(index)
     if (mode === 'note') setDraft(live.note ?? '')
-    if (mode === 'machine') setDraft(live.machine?.[exercise?.id ?? ''] ?? '')
+    if (mode === 'machine') setDraft(live.machine?.[live.routine.exercises[index ?? live.i]?.id ?? ''] ?? '')
     if (mode === 'readiness') { setTired(false); setSore(false) }
     setSheet(mode)
   }
-  function openEditor(field: Editable) {
+  function openEditor(field: Editable, target: SetTarget = { exerciseIndex: live.i, setIndex: j }) {
+    const targetExercise = live.routine.exercises[target.exerciseIndex]
     setEdit(field)
-    setDraft(String(field === 'rest' ? exercise?.rest ?? 0 : entry?.[field] ?? 0))
+    setEditTarget(target)
+    setDraft(String(field === 'rest' ? targetExercise?.rest ?? 0 : targetExercise?.sets[target.setIndex]?.[field] ?? 0))
     openSheet('edit')
   }
-  function startHold() {
-    if (!entry?.sec || paused) return
+  function startHold(target: SetTarget = { exerciseIndex: live.i, setIndex: j }) {
     unlockAudio()
-    onChange({
-      ...live,
-      clock: (settings.preparation??5) > 0 ? newClock('prepare', settings.preparation??5) : newClock('work', entry.sec, Date.now(), 1),
-      stopwatch: { from: null, elapsedMs: 0 },
-    })
+    onChange(startSetClock(live, settings, target))
   }
-  function validate() {
+  function validate(target?: SetTarget) {
     unlockAudio()
-    const next = validateSet(live, settings)
+    const next = validateSet(live, settings, Date.now(), target)
     if (next === live) return
     const done = !next.done.some(sets => sets.some(set => !set))
-    onChange(done ? { ...next, pausedAt: Date.now() } : next)
+    onChange(next)
     if (done) openSheet('summary')
     setExpanded(false)
   }
@@ -324,19 +350,21 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
     onChange(changeSet(live, j, { [field]: next }))
   }
   function saveValue() {
-    if (!draft.trim()) return
+    if (!draft.trim() || !editTarget) return
     const input = Number(draft.replace(',', '.'))
     if (!Number.isFinite(input)) return
-    const clamped = Math.max(edit === 'rest' || edit === 'kg' ? 0 : 1, Math.min(edit === 'sec' || edit === 'rest' ? 18000 : 1000, input))
-    const value = edit === 'kg' ? clamped : Math.round(clamped)
+    const { exerciseIndex, setIndex } = editTarget
+    const clamped = Math.max(edit === 'reps' || edit === 'sec' ? 1 : 0, Math.min(edit === 'sec' || edit === 'rest' ? 18000 : 1000, input))
+    const value = edit === 'kg' || edit === 'km' ? clamped : Math.round(clamped)
     if (edit === 'rest') {
       const routine = {
         ...live.routine,
-        exercises: live.routine.exercises.map((item, index) => index === live.i ? { ...item, rest: value } : item),
+        exercises: live.routine.exercises.map((item, index) => index === exerciseIndex ? { ...item, rest: value } : item),
       }
-      onChange({ ...live, routine, clock: clock?.kind === 'rest' ? value ? newClock('rest', value,live.pausedAt??Date.now()) : null : live.clock })
+      const activeRest = clock?.kind === 'rest' && exerciseIndex === live.i
+      onChange({ ...live, routine, clock: activeRest ? value ? newClock('rest', value, live.pausedAt ?? Date.now()) : null : live.clock })
     } else {
-      onChange(changeSet(live, j, { [edit]: value }))
+      onChange(changeSet(live, setIndex, { [edit]: value }, exerciseIndex))
     }
     closeSheet()
   }
@@ -357,7 +385,7 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
     onChange({ ...live, lock })
   }
   function stopHold() {
-    if (clock?.remainingMs != null) validate()
+    if (clock?.remainingMs != null) validate({ exerciseIndex: live.i, setIndex: j })
     else {
       onChange({ ...live, clock: null })
       setExpanded(false)
@@ -365,6 +393,92 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
   }
   function toggleMainPause() {
     onChange(toggleSessionPause(live))
+  }
+  function openCatalog(replace: number | null = null) {
+    setReplaceExercise(replace)
+    setQuery('')
+    setCatalogLimit(30)
+    openSheet('catalog')
+  }
+  function selectExercise(item: Exercise) {
+    const updated = insertExercise(live, item, replaceExercise)
+    if (updated === live) return
+    onChange(updated)
+    closeSheet()
+  }
+
+  function exerciseRows(item: Exercise, exerciseIndex: number) {
+    const results = live.done[exerciseIndex] ?? []
+    const previous = live.previous?.[item.id]
+    const timedOnly = item.sets.every(set => set.sec != null)
+    const showLoad = item.sets.some(set => !set.sec || set.kg != null)
+    const columns = ['3.3rem']
+    if (listView) columns.push('minmax(0, 1fr)')
+    columns.push('minmax(0, 1fr)')
+    if (showLoad) columns.push('minmax(0, 1fr)')
+    columns.push('2.75rem')
+    return (
+      <div className="session-set-table" style={{ gridTemplateColumns: columns.join(' ') }}>
+        <div className="session-set-head">
+          <span>Série</span>
+          {listView && <span>Précédent</span>}
+          <span>{timedOnly ? item.eachSide ? 'Temps / côté' : 'Temps' : item.eachSide ? 'Rép. / côté' : 'Rép.'}</span>
+          {showLoad && <span>kg</span>}
+          <span className="session-sr-only">Validation</span>
+        </div>
+        {item.sets.map((set, setIndex) => {
+          const target = { exerciseIndex, setIndex }
+          const result = results[setIndex]
+          const value = result ?? set
+          const before = previous?.[setIndex]
+          const label = `série ${setIndex + 1}, ${item.name}`
+          const active = exerciseIndex === live.i && setIndex === j
+          const startsTimer = !result && !!set.sec
+          const warmup = set.warmup || set.kind === 'warmup'
+          return (
+            <div className="session-set-row" data-current={active} data-done={!!result} key={setIndex}>
+              <span className="session-set-index" title={warmup ? 'Échauffement' : undefined}>{warmup && <sup>É</sup>}{setIndex + 1}</span>
+              {listView && <span className="session-set-previous" title={before ? describeSet(before) : undefined}>{before ? briefSet(before) : '—'}</span>}
+              <button className="session-set-cell" aria-label={`Modifier ${set.sec != null ? 'la durée' : 'les répétitions'}, ${label}`} disabled={holding || paused} onClick={() => openEditor(set.sec != null ? 'sec' : 'reps', target)}>
+                {value.sec != null ? timeValue(value.sec) : formatNumber.format(value.reps ?? 0)}
+              </button>
+              {showLoad && (set.sec && set.kg == null ? <span>—</span> : <button className="session-set-cell" aria-label={`Modifier la charge, ${label}`} disabled={holding || paused} onClick={() => openEditor('kg', target)}>
+                {formatNumber.format(value.kg ?? 0)}
+              </button>)}
+              <button className="session-set-check" aria-label={`${result ? 'Dévalider la' : startsTimer ? 'Chronométrer la' : 'Valider la'} ${label}`} disabled={holding || paused} onClick={() => {
+                if (result) onChange(clearSet(live, target))
+                else if (startsTimer) startHold(target)
+                else validate(target)
+              }}>
+                <span>{result ? <Check size={16} /> : startsTimer ? <Play size={13} fill="currentColor" /> : null}</span>
+              </button>
+              {(value.km != null || value.watts != null) && <div className="session-set-metrics">
+                {value.km != null && <button className="session-text" disabled={holding || paused} onClick={() => openEditor('km', target)}>{formatNumber.format(value.km)} km</button>}
+                {value.watts != null && <button className="session-text" disabled={holding || paused} onClick={() => openEditor('watts', target)}>{formatNumber.format(value.watts)} W</button>}
+              </div>}
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+
+  function exercisePanel(item: Exercise, exerciseIndex: number) {
+    const complete = live.done[exerciseIndex]?.every(Boolean)
+    return (
+      <section className="session-exercise-panel" data-current={exerciseIndex === live.i} data-done={complete} key={`${item.id}:${exerciseIndex}`}>
+        {listView && <header className="session-exercise-heading">
+          <button className="session-exercise-label" onClick={() => openSheet('detail', exerciseIndex)}>
+            <strong>{item.name}</strong>
+            {(item.muscle || item.rest > 0) && <small>{[muscleName(item.muscle), item.rest > 0 ? `Repos · ${timeValue(item.rest)}` : ''].filter(Boolean).join(' · ')}</small>}
+          </button>
+          <button className="session-icon" aria-label={`Options de l’exercice ${item.name}`} onClick={() => openSheet('exercise', exerciseIndex)}><MoreVertical size={18} /></button>
+        </header>}
+        {listView && (item.notes || live.machine?.[item.id]) && <div className="session-note"><Pin size={14} fill="currentColor" />{[item.notes, live.machine?.[item.id]].filter(Boolean).join(' · ')}</div>}
+        {exerciseRows(item, exerciseIndex)}
+        <button className="session-add-set" disabled={holding || paused} onClick={() => onChange(addSet(live, exerciseIndex))}><Plus size={16} /> Ajouter une série</button>
+      </section>
+    )
   }
   const preventBackdropClick = (event: MouseEvent) => event.stopPropagation()
 
@@ -405,12 +519,35 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
     : holding ? stopHold : rest ? stopRest : j < 0 ? () => {
       const next = live.done.findIndex((sets, index) => index > live.i && sets.some(set => !set))
       go(next < 0 ? live.done.findIndex(sets => sets.some(set => !set)) : next)
-    } : timed ? startHold : validate
+    } : timed ? () => startHold() : () => validate()
   const actionLabel = allDone ? 'Terminer la séance' : paused ? 'Reprendre la séance'
     : holding ? clock.remainingMs != null ? 'Terminer maintenant' : 'Arrêter'
     : rest ? 'Passer le repos' : j < 0 ? 'Exercice suivant'
     : timed ? `Démarrer · ${timeValue(entry?.sec ?? 0)}${exercise.eachSide ? ' × 2' : ''}`
     : 'Valider la série'
+  const sessionDock = (rest || holding) && (
+    <div className="session-table-clock">
+      <button className="session-table-clock-time" aria-label="Ouvrir le chronomètre en plein écran" onClick={() => setExpanded(true)}>
+        <span>{rest ? 'Repos' : phaseLabel}</span>
+        {clockDigits()}
+      </button>
+      <div className="session-controls">
+        {rest ? (
+          <>
+            <button className="session-pill" disabled={paused} onClick={() => onChange(adjustClock(live, -15))}>−15 s</button>
+            <button className="session-pill" disabled={paused} onClick={() => onChange(adjustClock(live, 15))}>+15 s</button>
+            <button className="session-icon" aria-label="Passer le repos" onClick={stopRest}><X size={21} /></button>
+          </>
+        ) : (
+          <>
+            <button className="session-pill" disabled={paused} onClick={toggleHoldPause}>{clock.remainingMs != null ? 'Reprendre' : 'Pause'}</button>
+            <button className="session-icon" aria-label={actionLabel} disabled={paused} onClick={stopHold}>{clock.remainingMs != null ? <Check size={21} /> : <X size={21} />}</button>
+          </>
+        )}
+      </div>
+      <Progress clock={clock} pausedAt={live.pausedAt} />
+    </div>
+  )
 
   return (
     <div className="session-root" onPointerDownCapture={unlockAudio}>
@@ -424,7 +561,47 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
         </button>
         <button className="session-icon" aria-label="Options de la séance" aria-expanded={menu} onClick={() => setMenu(value => !value)}><MoreVertical size={18} /></button>
       </header>
-      <main className="session-body" ref={bodyRef} inert={!!live.lock || clock?.kind === 'intro' || expanded}>
+      <main className={`session-body${listView || cardsView ? ' session-table-body' : ''}`} ref={bodyRef} inert={!!live.lock || clock?.kind === 'intro' || expanded}>
+        {listView ? (
+          <>
+            <section className="session-live-stats" aria-label="Progression de la séance">
+              <span><small>Séries</small><strong>{completedSets}/{plannedSets}</strong></span>
+              <span><small>Volume</small><strong>{formatNumber.format(totalVolume)} kg</strong></span>
+              <span><small>Exercices</small><strong>{live.done.filter(sets => sets.every(Boolean)).length}/{live.routine.exercises.length}</strong></span>
+            </section>
+            {live.routine.exercises.map(exercisePanel)}
+            <button className="session-add-set" disabled={paused || holding} onClick={() => openCatalog()}><Plus size={16} /> Ajouter un exercice</button>
+            <button className="session-primary session-list-finish" disabled={!completedSets || holding} onClick={() => openSheet('summary')}>Terminer la séance</button>
+          </>
+        ) : cardsView ? (
+          <>
+            <button className="session-overview" disabled={paused || holding} onClick={() => openSheet('overview')}>
+              <span>Exercice {live.i + 1} sur {live.routine.exercises.length} · {completedSets}/{plannedSets} séries</span>
+              <span>Tous <List size={17} /></span>
+            </button>
+            <div className="session-steps" aria-hidden="true">
+              {live.routine.exercises.map((item, index) => <i key={`${item.id}:${index}`} data-current={index === live.i} data-done={live.done[index]?.every(Boolean)} />)}
+            </div>
+            <div className="session-card-heading">
+              <div>
+                <h1>{exercise.name}</h1>
+                <p>{[muscleName(exercise.muscle), exercise.rest > 0 ? `Repos · ${timeValue(exercise.rest)}` : ''].filter(Boolean).join(' · ')}</p>
+              </div>
+              <button className="session-icon" aria-label="Informations sur l’exercice" onClick={() => openSheet('detail')}><Info size={20} /></button>
+              <button className="session-icon" aria-label="Options de l’exercice" onClick={() => openSheet('exercise')}><MoreVertical size={18} /></button>
+            </div>
+            {(exercise.notes || live.machine?.[exercise.id]) && <div className="session-note"><Pin size={14} fill="currentColor" />{[exercise.notes, live.machine?.[exercise.id]].filter(Boolean).join(' · ')}</div>}
+            {!minimized && exercise.art && <div className="session-card-media"><Technique art={exercise.art} /></div>}
+            {sessionDock}
+            {!rest && !holding && !timed && <div className="session-card-stopwatch">
+              <button className="session-table-clock-time" aria-label="Ouvrir le chronomètre en plein écran" onClick={() => setExpanded(true)}><Timer size={18} /><StopwatchDigits live={live} /></button>
+              {stopwatchControls(false)}
+            </div>}
+            {exercisePanel(exercise, live.i)}
+            <button className="session-add-set" disabled={paused || holding} onClick={() => openCatalog()}><Plus size={16} /> Ajouter un exercice</button>
+          </>
+        ) : (
+        <>
         <div className="session-meta">
           <span>Exercice {live.i + 1} sur {live.routine.exercises.length}</span>
           <span>{j < 0 ? 'Séries terminées' : `Série ${j + 1} sur ${exercise.sets.length}`}</span>
@@ -470,13 +647,7 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
             <button className="session-text" onClick={() => openSheet('series')}>Voir toutes les séries</button>
           </div>
         )}
-        {live.view !== 'focus' && live.view != null && (
-          <details className="session-progress-panel" open>
-            <summary>Exercices de la séance</summary>
-            <ul className="session-list">
-              {live.routine.exercises.map((item, i) => <li key={`${item.id}:${i}`}><button disabled={holding || paused} data-current={i === live.i} data-done={live.done[i]?.every(Boolean)} onClick={() => go(i)}>{i + 1}. {item.name} · {live.done[i]?.filter(Boolean).length}/{item.sets.length}</button></li>)}
-            </ul>
-          </details>
+        </>
         )}
       </main>
       <footer className="session-footer" inert={!!live.lock || clock?.kind === 'intro' || expanded}>
@@ -490,11 +661,11 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
             ))}
           </div>
         )}
-        <div className="session-footer-actions">
+        {listView ? sessionDock : <div className="session-footer-actions">
           <button className="session-circle" disabled={live.i === 0 || paused || holding} aria-label="Exercice précédent" onClick={() => go(live.i - 1)}><ChevronLeft size={20} /></button>
           <button className="session-primary" onClick={action}>{timed && !holding && !paused && !rest && <Play size={14} fill="currentColor" />}{actionLabel}</button>
           <button className="session-circle" disabled={live.i + 1 >= live.routine.exercises.length || paused || holding} aria-label="Exercice suivant" onClick={() => go(live.i + 1)}><ChevronRight size={20} /></button>
-        </div>
+        </div>}
       </footer>
       {clock?.kind === 'intro' && (
         <Intro clock={clock} name={exercise.name} onSkip={() => {
@@ -515,7 +686,7 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
                   <button className="session-primary" disabled={paused} onClick={toggleHoldPause}>{clock.remainingMs != null ? 'Reprendre' : 'Pause'}</button>
                   <button className="session-pill" disabled={paused} onClick={stopHold}>{clock.remainingMs != null ? 'Terminer' : 'Arrêter'}</button>
                 </div>
-              ) : timed ? <button className="session-primary" disabled={paused} onClick={startHold}>Démarrer</button> : stopwatchControls(true)}
+              ) : timed ? <button className="session-primary" disabled={paused} onClick={() => startHold()}>Démarrer</button> : stopwatchControls(true)}
             </div>
           </div>
         </div>
@@ -549,6 +720,7 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
             <button onClick={() => setLock('pocket')}>Mode poche</button>
             <button onClick={() => openSheet('session')}>Cette séance</button>
             <button disabled={paused || holding} onClick={() => { onChange(addSet(live)); setMenu(false) }}>+ ajouter une série</button>
+            <button disabled={paused || holding} onClick={() => openCatalog()}>Ajouter un exercice</button>
             <button onClick={() => openSheet('note')}>{live.note ? 'Modifier la note' : 'Ajouter une note'}</button>
             <button onClick={() => setLock('screen')}>Verrouiller l’écran</button>
             <hr />
@@ -601,26 +773,63 @@ export default function Session({ live, minimized=false, onChange, onMinimize, o
         <Sheet title={sheet === 'machine' ? 'Réglages de la machine' : 'Note de séance'} onClose={closeSheet}>
           <textarea aria-label={sheet === 'machine' ? 'Réglages de la machine' : 'Note de séance'} placeholder={sheet === 'machine' ? 'Ex. siège à 4' : 'Écris ta note…'} rows={3} value={draft} onChange={event => setDraft(event.target.value)} />
           <button className="session-primary" onClick={() => {
-            onChange(sheet === 'note' ? { ...live, note: draft.trim() } : { ...live, machine: { ...live.machine, [exercise.id]: draft.trim() } })
+            onChange(sheet === 'note' ? { ...live, note: draft.trim() } : { ...live, machine: { ...live.machine, [focusedExercise.id]: draft.trim() } })
             closeSheet()
           }}>Enregistrer</button>
         </Sheet>
       )}
       {sheet === 'edit' && (
-        <Sheet title={edit === 'kg' ? 'Poids (kg)' : edit === 'reps' ? 'Répétitions' : edit === 'rest' ? 'Repos (secondes)' : 'Durée (secondes)'} onClose={closeSheet}>
+        <Sheet title={fieldLabels[edit]} onClose={closeSheet}>
           <form onSubmit={event => { event.preventDefault(); saveValue() }}>
-            <input aria-label="Valeur" inputMode={edit === 'kg' ? 'decimal' : 'numeric'} value={draft} onFocus={event => event.currentTarget.select()} onChange={event => setDraft(event.target.value)} />
+            <input aria-label="Valeur" inputMode={edit === 'kg' || edit === 'km' ? 'decimal' : 'numeric'} value={draft} onFocus={event => event.currentTarget.select()} onChange={event => setDraft(event.target.value)} />
             <button className="session-primary" type="submit">Appliquer</button>
           </form>
         </Sheet>
       )}
       {sheet === 'detail' && (
-        <Sheet title={exercise.name} onClose={closeSheet}>
-          <Technique art={exercise.art} />
-          <p>{[exercise.muscle, exercise.equipment].filter(Boolean).join(' · ')}</p>
-          {exercise.notes && <p style={{ whiteSpace: 'pre-line' }}>{exercise.notes}</p>}
-          {!!live.previous?.[exercise.id]?.length && <p>Dernière séance · {live.previous[exercise.id].map(describeSet).join(' / ')}</p>}
+        <Sheet title={focusedExercise.name} onClose={closeSheet}>
+          <Technique art={focusedExercise.art} />
+          <p>{[muscleName(focusedExercise.muscle), focusedExercise.equipment].filter(Boolean).join(' · ')}</p>
+          {focusedExercise.notes && <p style={{ whiteSpace: 'pre-line' }}>{focusedExercise.notes}</p>}
+          {!!live.previous?.[focusedExercise.id]?.length && <p>Dernière séance · {live.previous[focusedExercise.id].map(describeSet).join(' / ')}</p>}
           <button className="session-primary" onClick={closeSheet}>Fermer</button>
+        </Sheet>
+      )}
+      {sheet === 'overview' && (
+        <Sheet title="Exercices de la séance" onClose={closeSheet}>
+          <ul className="session-list session-drilldown">
+            {live.routine.exercises.map((item, index) => <li key={`${item.id}:${index}`}>
+              <button data-current={index === live.i} onClick={() => go(index)}>
+                <span>{index + 1}. {item.name}</span><small>{live.done[index]?.filter(Boolean).length}/{item.sets.length}</small>
+              </button>
+            </li>)}
+          </ul>
+        </Sheet>
+      )}
+      {sheet === 'exercise' && (
+        <Sheet title={focusedExercise.name} onClose={closeSheet}>
+          <div className="session-exercise-menu">
+            <button type="button" onClick={() => openSheet('detail', sheetExercise)}>Informations sur l’exercice</button>
+            <button type="button" onClick={() => openSheet('machine', sheetExercise)}>Réglages de la machine</button>
+            <button type="button" disabled={holding || paused} onClick={() => openEditor('rest', { exerciseIndex: sheetExercise ?? live.i, setIndex: 0 })}>Durée du repos</button>
+            <button type="button" disabled={holding || paused || live.done[sheetExercise ?? live.i]?.some(Boolean)} onClick={() => openCatalog(sheetExercise ?? live.i)}>Remplacer cet exercice</button>
+          </div>
+          {live.done[sheetExercise ?? live.i]?.some(Boolean) && <p>Une série a déjà été validée pour cet exercice.</p>}
+          <button className="session-text session-cancel" onClick={closeSheet}>Fermer</button>
+        </Sheet>
+      )}
+      {sheet === 'catalog' && (
+        <Sheet title={replaceExercise == null ? 'Ajouter un exercice' : 'Remplacer un exercice'} onClose={closeSheet}>
+          <input type="search" aria-label="Rechercher un exercice" placeholder="Nom, muscle ou matériel" value={query} onChange={event => { setQuery(event.target.value); setCatalogLimit(30) }} />
+          <ul className="session-list session-catalog">
+            {matches.slice(0, catalogLimit).map(item => <li key={item.id}>
+              <button onClick={() => selectExercise(item)}>
+                <span>{item.name}<small>{[muscleName(item.muscle), item.equipment].filter(Boolean).join(' · ')}</small></span><Plus size={18} />
+              </button>
+            </li>)}
+          </ul>
+          {!matches.length && <p>Aucun exercice correspondant.</p>}
+          {matches.length > catalogLimit && <button className="session-text" onClick={() => setCatalogLimit(limit => limit + 30)}>Afficher plus d’exercices</button>}
         </Sheet>
       )}
       {sheet === 'series' && (
@@ -670,4 +879,9 @@ function describeSet(set: SetEntry) {
     set.sec != null ? timeValue(set.sec) : `${set.reps ?? 0} répétitions`,
     set.kg != null && set.kg > 0 ? `${formatNumber.format(set.kg)} kg` : '',
   ].filter(Boolean).join(' · ')
+}
+
+function briefSet(set: SetEntry) {
+  const reps = set.sec != null ? timeValue(set.sec) : set.reps
+  return set.kg ? `${formatNumber.format(set.kg)} × ${reps ?? '—'}` : reps ?? '—'
 }

@@ -6,7 +6,10 @@ export type Clock = {
   totalMs: number
   remainingMs?: number
   side?: 1 | 2
+  setIndex?: number
 }
+
+export type SetTarget = { exerciseIndex: number; setIndex: number }
 
 type Stopwatch = { from: number | null; elapsedMs: number }
 type Undo = { i: number; j: number; stopwatch: Stopwatch }
@@ -29,6 +32,7 @@ export type Live = {
   effort?: number
   lock?: 'pocket' | 'screen'
   view?: 'focus' | 'cards' | 'list'
+  lightWeek?: boolean
   previous?: Record<string, SetEntry[]>
 }
 
@@ -60,6 +64,8 @@ export function createLive(routine: Routine, settings: Settings, history: Workou
     i: 0,
     clock: countdown ? newClock('intro', countdown, now) : null,
     stopwatch: { from: null, elapsedMs: 0 },
+    view: settings.startView==='cards'||settings.startView==='list'?settings.startView:'focus',
+    lightWeek:settings.lightWeek===true,
     startedAt: now + countdown * 1000,
     pausedAt: null,
     elapsedPausedMs: 0,
@@ -70,6 +76,22 @@ export function createLive(routine: Routine, settings: Settings, history: Workou
 export function currentSetIndex(live: Live): number {
   const exercise = live.routine.exercises[live.i]
   return exercise?.sets.findIndex((_, index) => !live.done[live.i]?.[index]) ?? -1
+}
+
+export function startSetClock(live: Live, settings: Settings, target: SetTarget, now = Date.now()): Live {
+  const { exerciseIndex, setIndex } = target
+  const seconds = live.routine.exercises[exerciseIndex]?.sets[setIndex]?.sec
+  if (!seconds || live.done[exerciseIndex]?.[setIndex] || live.pausedAt != null) return live
+  const preparation = settings.preparation ?? 5
+  return {
+    ...live,
+    i: exerciseIndex,
+    clock: {
+      ...(preparation > 0 ? newClock('prepare', preparation, now) : newClock('work', seconds, now, 1)),
+      setIndex,
+    },
+    stopwatch: { from: null, elapsedMs: 0 },
+  }
 }
 
 export const secondsLeft = (clock: Clock, time = Date.now()) =>
@@ -139,39 +161,66 @@ export function goToExercise(live: Live, index: number): Live {
   }
 }
 
-function mapExercise(live: Live, transform: (exercise: Exercise) => Exercise): Routine {
-  return { ...live.routine, exercises: live.routine.exercises.map((exercise, i) => i === live.i ? transform(exercise) : exercise) }
+function mapExercise(live: Live, transform: (exercise: Exercise) => Exercise, exerciseIndex = live.i): Routine {
+  return { ...live.routine, exercises: live.routine.exercises.map((exercise, i) => i === exerciseIndex ? transform(exercise) : exercise) }
 }
 
-export function changeSet(live: Live, j: number, update: Partial<SetEntry>): Live {
+export function changeSet(live: Live, j: number, update: Partial<SetEntry>, exerciseIndex = live.i): Live {
+  const exercise = live.routine.exercises[exerciseIndex]
+  if (!exercise?.sets[j]) return live
   return {
     ...live,
     routine: mapExercise(live, exercise => ({
       ...exercise,
       sets: exercise.sets.map((set, index) => index === j ? { ...set, ...update } : set),
-    })),
+    }), exerciseIndex),
+    done: live.done[exerciseIndex]?.[j] ? live.done.map((sets, i) => i === exerciseIndex
+      ? sets.map((set, index) => index === j && set
+        ? { ...set, ...update, ...(exercise.eachSide && update.reps != null && !set.sec ? { left: update.reps, right: update.reps } : {}) }
+        : set)
+      : sets) : live.done,
   }
 }
 
-export function addSet(live: Live): Live {
-  const exercise = live.routine.exercises[live.i]
+export function addSet(live: Live, exerciseIndex = live.i): Live {
+  const exercise = live.routine.exercises[exerciseIndex]
   if (!exercise) return live
   const template = exercise.sets.at(-1) ?? { reps: 10 }
   return {
     ...live,
     routine: mapExercise(live, current => ({
       ...current, sets: [...current.sets, { ...template, rpe: undefined }],
-    })),
-    done: live.done.map((sets, i) => i === live.i ? [...sets, null] : sets),
-    undo: undefined,
+    }), exerciseIndex),
+    done: live.done.map((sets, i) => i === exerciseIndex ? [...sets, null] : sets),
   }
 }
 
-export function validateSet(live: Live, settings: Settings, now = Date.now()): Live {
-  const i = live.i
-  const j = currentSetIndex(live)
+export function insertExercise(live: Live, item: Exercise, replace: number | null): Live {
+  if (live.pausedAt != null || !item.sets.length) return live
+  if (live.clock && !['rest', 'intro'].includes(live.clock.kind)) return live
+  const exercises = [...live.routine.exercises]
+  const done = [...live.done]
+  if (replace != null && (!exercises[replace] || done[replace]?.some(Boolean))) return live
+  const taken = new Set(exercises.filter((_, index) => index !== replace).map(exercise => exercise.id))
+  const exercise = structuredClone(item)
+  let suffix = 2
+  while (taken.has(exercise.id)) exercise.id = `${item.id}#${suffix++}`
+  const index = replace ?? exercises.length
+  exercises[index] = exercise
+  done[index] = exercise.sets.map(() => null)
+  return {
+    ...live,
+    routine: { ...live.routine, exercises },
+    done,
+    stopwatch: replace === live.i ? { from: null, elapsedMs: 0 } : live.stopwatch,
+  }
+}
+
+export function validateSet(live: Live, settings: Settings, now = Date.now(), target?: SetTarget): Live {
+  const i = target?.exerciseIndex ?? live.i
+  const j = target?.setIndex ?? currentSetIndex(live)
   const exercise = live.routine.exercises[i]
-  if (j < 0 || !exercise) return live
+  if (!exercise?.sets[j] || live.done[i]?.[j]) return live
   const done = live.done.map((sets, index) => index === i
     ? exercise.sets.map((set, slot) => slot === j ? { ...set,...(exercise.eachSide && set.reps && !set.sec ? {left:set.reps,right:set.reps}:{}) } : sets[slot] ?? null)
     : sets)
@@ -186,8 +235,17 @@ export function validateSet(live: Live, settings: Settings, now = Date.now()): L
     done,
     clock: settings.autoRest && wrap >= 0 && exercise.rest > 0 ? newClock('rest', exercise.rest, now) : null,
     stopwatch: { from: null, elapsedMs: 0 },
-    undo: { i, j, stopwatch: live.stopwatch.from == null ? live.stopwatch : toggleStopwatch(live, now).stopwatch },
+    undo: { i, j, stopwatch: i !== live.i ? { from: null, elapsedMs: 0 } : live.stopwatch.from == null ? live.stopwatch : toggleStopwatch(live, now).stopwatch },
     effort: undefined,
+  }
+}
+
+export function clearSet(live: Live, { exerciseIndex, setIndex }: SetTarget): Live {
+  if (!live.done[exerciseIndex]?.[setIndex]) return live
+  if (live.undo?.i === exerciseIndex && live.undo.j === setIndex) return undoSet(live)
+  return {
+    ...live,
+    done: live.done.map((sets, i) => i === exerciseIndex ? sets.map((set, j) => j === setIndex ? null : set) : sets),
   }
 }
 
@@ -240,22 +298,23 @@ export function advanceClock(live: Live, settings: Settings, now = Date.now()): 
     if (!clock || clock.remainingMs != null || state.pausedAt != null || clock.deadline > now) break
     const deadline = clock.deadline
     const exercise = state.routine.exercises[state.i]
-    const seconds = exercise?.sets[currentSetIndex(state)]?.sec ?? 0
+    const setIndex = clock.setIndex ?? currentSetIndex(state)
+    const seconds = exercise?.sets[setIndex]?.sec ?? 0
     switch (clock.kind) {
       case 'intro':
       case 'rest':
         state = { ...state, clock: null }
         break
       case 'prepare':
-        state = { ...state, clock: newClock('work', seconds, deadline, 1) }
+        state = { ...state, clock: { ...newClock('work', seconds, deadline, 1), setIndex } }
         break
       case 'switch':
-        state = { ...state, clock: newClock('work', seconds, deadline, 2) }
+        state = { ...state, clock: { ...newClock('work', seconds, deadline, 2), setIndex } }
         break
       case 'work':
         state = exercise?.eachSide && clock.side === 1
-          ? { ...state, clock: newClock('switch', settings.preparation??5, deadline, 2) }
-          : validateSet({ ...state, clock: null }, settings, deadline)
+          ? { ...state, clock: { ...newClock('switch', settings.preparation??5, deadline, 2), setIndex } }
+          : validateSet({ ...state, clock: null }, settings, deadline, { exerciseIndex: state.i, setIndex })
         break
     }
   }
@@ -320,6 +379,7 @@ export function toWorkout(live: Live, now = Date.now()): Workout {
   return {
     id: live.id,
     routineId: live.routine.id,
+    ...(live.lightWeek?{lightWeek:true}:{}),
     name: live.routine.name,
     date: new Date(live.startedAt).toISOString(),
     duration: elapsedSeconds(live, now),

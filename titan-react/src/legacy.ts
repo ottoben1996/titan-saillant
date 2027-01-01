@@ -1,4 +1,5 @@
-import { defaults, type Exercise, type Measurement, type Profile, type Routine, type SetEntry, type UserData, type Workout } from './model'
+import { defaults, type BodyReading, type CustomMeasure, type Exercise, type Measurement, type Profile, type Routine, type SetEntry, type UserData, type Workout } from './model'
+import { customMeasureId, measureKinds, withReading } from './measurementData'
 import catalog from './programs.catalog.json'
 
 type JsonRecord = Record<string, unknown>
@@ -95,22 +96,44 @@ function importHistory(value: unknown): Workout[] {
   }).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
 }
 
-function importMeasurements(state: JsonRecord): Measurement[] {
+function importCustomMeasures(state: JsonRecord): CustomMeasure[] {
+  const definitions = new Map<string,CustomMeasure>()
+  for (const raw of array(state.customMeasures)) {
+    const entry = record(raw)
+    if (!entry || !customMeasureId(string(entry.id))) continue
+    const id = string(entry.id)
+    const name = string(entry.n).slice(0,40)
+    if (name) definitions.set(id,{id,name,unit:entry.l===false ? string(entry.u).slice(0,8) : 'cm'})
+  }
+  return [...definitions.values()]
+}
+
+function importMeasurements(state: JsonRecord, definitions:CustomMeasure[]): Measurement[] {
   const rows = new Map<string, Measurement>()
   for (const raw of array(state.bodyweight)) {
     const entry = record(raw)
     const when = date(entry?.d).slice(0, 10)
     const kg = number(entry?.kg)
-    if (when && kg !== undefined && kg > 0) rows.set(when, { date: when, kg })
+    if (when && kg !== undefined && kg > 0 && kg <= 500) rows.set(when, { date: when, kg })
   }
+  const kinds = new Map([...measureKinds,...definitions].map(kind=>[kind.id,kind]))
   for (const raw of array(state.measures)) {
     const entry = record(raw)
-    const row = rows.get(date(entry?.d).slice(0, 10))
-    const value = number(entry?.v)
-    if (!row || value === undefined || value <= 0) continue
-    if (entry?.k === 'waist') row.waist = value
-    if (entry?.k === 'hips') row.hip = value
-    if (entry?.k === 'bodyfat') row.fat = value
+    if (!entry) continue
+    const key = string(entry.k)
+    const kind = kinds.get(key)
+    const when = key==='bp' ? date(entry.d) : date(entry.d).slice(0,10)
+    const value = number(entry.v)
+    const max = kind && 'max' in kind && typeof kind.max==='number' ? kind.max : kind?.unit==='cm' ? 400 : 1000000
+    if (!when || !kind || key==='kg' || value===undefined || value<=0 || value>max) continue
+    const reading:BodyReading = {value}
+    const note = string(entry.n).slice(0,200)
+    if (note) reading.note = note
+    for (const [from,to] of [['l','left'],['r','right'],['lo','low'],['p','pulse']] as const) {
+      const field = number(entry[from])
+      if (field !== undefined && field>0 && field<=max) reading[to] = field
+    }
+    rows.set(when,withReading(rows.get(when) ?? {date:when,kg:0},key,reading))
   }
   return [...rows.values()].sort((a, b) => b.date.localeCompare(a.date))
 }
@@ -222,7 +245,8 @@ function knownProfile(value: unknown): Profile | undefined {
 export function parseLegacy(profile: Profile, raw: unknown): Partial<UserData> | null {
   try {
     const state = decode(raw)
-    if (!state || (!Array.isArray(state.routines) && !Array.isArray(state.sessions) && !Array.isArray(state.bodyweight))) {
+    if (!state || (!Array.isArray(state.routines) && !Array.isArray(state.sessions) &&
+      !Array.isArray(state.bodyweight) && !Array.isArray(state.measures))) {
       return null
     }
     const source = knownProfile(record(state.profile)?.name)
@@ -236,11 +260,32 @@ export function parseLegacy(profile: Profile, raw: unknown): Partial<UserData> |
       awake: typeof state.keepAwake === 'boolean' ? state.keepAwake && state.titanPowerSaving !== true : defaults.awake,
       countdown: countdown !== undefined && [0, 3, 5, 10].includes(countdown) ? countdown : state.countdown === false ? 0 : defaults.countdown,
     }
+    const favorites=Object.entries(record(state.favorites)??{}).filter(([,v])=>v===true).map(([id])=>id)
+    const customExercises:Exercise[]=[]
+    const ids=new Set<string>()
+    for(const entry of array(state.custom)){
+      const ex=record(entry),id=string(ex?.id),name=string(ex?.n)
+      if(!ex||!id||!name||ids.has(id)||Object.hasOwn(exerciseCatalog,id))continue
+      ids.add(id)
+      const gear=string(ex.e)
+      const timed=ex.k==='cardio'||ex.k==='timed'
+      customExercises.push({id,name,notes:string(ex.notes),equipment:equipmentNames[gear]??gear,
+        muscle:string(ex.p),art:string(ex.ar),eachSide:array(state.eachSide).includes(id),
+        rest: number(record(state.exRest)?.[id])??(timed?0:90),sets:[timed?{sec:30}:{reps:10}]})
+    }
+    const customMeasures = importCustomMeasures(state)
+    const weightGoal = number(record(state.nutrition)?.wGoal)
+    const weeklyGoal = number(record(state.profile)?.goal)
     return {
       profile, legacy: true, settings: prefs,
+      ...(record(state.favorites)?{favorites}:{}),
+      ...(Array.isArray(state.custom)?{customExercises}:{}),
       ...(Array.isArray(state.routines) ? importRoutines(state) : {}),
       ...(Array.isArray(state.sessions) ? { history: importHistory(state.sessions) } : {}),
-      ...(Array.isArray(state.bodyweight) ? { measurements: importMeasurements(state) } : {}),
+      ...(Array.isArray(state.bodyweight) || Array.isArray(state.measures) ? {measurements:importMeasurements(state,customMeasures)} : {}),
+      ...(Array.isArray(state.customMeasures) ? {customMeasures} : {}),
+      ...(weightGoal && weightGoal>0 && weightGoal<=500 ? {weightGoal} : {}),
+      ...(weeklyGoal && weeklyGoal>=1 ? {weeklyGoal:Math.min(7,Math.floor(weeklyGoal))} : {}),
     }
   } catch {
     return null

@@ -1,4 +1,4 @@
-# TITAN React 3.0.0
+# TITAN React 3.1.0
 
 Ouvrir [TITAN dans Safari](https://ottoben1996.github.io/titan-saillant/titan/react/), puis choisir Partager → Sur l’écran d’accueil. Ouvrir la nouvelle icône avec Internet pour laisser le cache se remplir. L’ancienne icône lance toujours [TITAN Flutter 2.13.3](https://ottoben1996.github.io/titan-saillant/titan/).
 
@@ -8,7 +8,9 @@ Terminer la séance en cours dans Flutter et exporter une sauvegarde ZIP avant d
 
 ## Limites
 
-Le mode Focus reprend le déroulement de la séance. Les vues Cartes et Liste sont simplifiées. iOS peut suspendre les alertes en arrière-plan. Les minuteries recalculent le temps écoulé au retour. Le poids Apple Santé peut être importé par fichier XML ou ZIP, sans connexion directe à HealthKit.
+Les trois vues Focus, Cartes et Liste partagent la même séance. Choisir la vue initiale dans Profil → Réglages. La progression automatique est facultative et suit les séries normales de la dernière séance identique hors allègement. Les supersets avancés et les circuits de l’APK restent à adapter.
+
+Les mesures et la bibliothèque peuvent être complétées depuis une sauvegarde avec « Ajouter uniquement les éléments manquants ». Les valeurs actuelles sont prioritaires. Les photos de progression sont locales et séparées des sauvegardes. Utiliser « Exporter les photos » pour en conserver une copie. Les illustrations supplémentaires de la bibliothèque sont téléchargées lors de leur première consultation. iOS peut suspendre les alertes en arrière-plan. Les minuteries recalculent le temps écoulé au retour. Le poids Apple Santé peut être importé par fichier XML ou ZIP, sans connexion directe à HealthKit.
 
 ## Développement
 

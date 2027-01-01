@@ -341,8 +341,162 @@
 .session-lock { text-align: center; }
 .session-lock p { color: var(--session-muted); }
 .session-lock .session-primary { user-select: none; -webkit-user-select: none; }
-.session-progress-panel { margin: 9px 0; text-align: start; }
-.session-progress-panel summary { padding: 8px 0; color: var(--session-muted); cursor: pointer; }
+.session-table-body { padding-block-start: 5px; }
+.session-table-body > .session-add-set,
+.session-table-body > .session-list-finish { width: 100%; margin-top: 12px; }
+.session-overview,
+.session-card-heading,
+.session-exercise-heading,
+.session-live-stats { display: flex; align-items: center; gap: 8px; }
+.session-root .session-overview {
+  min-height: 42px;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--session-muted);
+  font-size: 13px;
+  text-align: start;
+}
+.session-overview > span:last-child { display: flex; align-items: center; gap: 5px; color: var(--lime); }
+.session-live-stats {
+  justify-content: space-between;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--session-border);
+  border-radius: 17px;
+  background: var(--session-surface);
+}
+.session-live-stats > span { display: grid; gap: 2px; min-width: 0; }
+.session-live-stats small,
+.session-exercise-heading small,
+.session-card-heading p { color: var(--session-muted); font-size: 12px; }
+.session-live-stats strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.session-card-heading { margin: 12px 0 8px; }
+.session-card-heading > div { flex: 1; min-width: 0; }
+.session-card-heading h1 {
+  margin: 0;
+  font: normal clamp(23px, 7.5vw, 35px)/1.16 var(--display, Anton), sans-serif;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+.session-card-heading p { margin: 5px 0 0; }
+.session-card-media { max-width: 360px; margin-inline: auto; }
+.session-card-media .technique > svg:first-child { height: min(120px, 19vh); }
+.session-exercise-panel {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--session-border);
+  border-radius: 18px;
+  background: var(--session-surface);
+}
+.session-exercise-panel[data-current="true"] { border-color: #536632; }
+.session-exercise-panel > .session-note { margin: 4px 0; padding: 6px 5px; }
+.session-exercise-heading { margin-bottom: 4px; }
+.session-root .session-exercise-label {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  flex: 1;
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.session-exercise-panel[data-done="true"] .session-exercise-label strong { color: var(--lime); }
+.session-set-table { display: grid; row-gap: 3px; align-items: center; }
+.session-set-head, .session-set-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; text-align: center; }
+.session-set-head { color: var(--session-muted); font-size: 11px; font-weight: 720; line-height: 1.15; padding: 5px 0; }
+.session-set-row {
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.session-set-row[data-current="true"] { background: #222820; }
+.session-set-row[data-done="true"] { background: #29341e; }
+.session-set-index { font-weight: 800; color: var(--session-muted); }
+.session-set-index sup { margin-right: 3px; color: var(--lime); }
+.session-set-previous { padding-inline: 2px; color: var(--session-muted); font-size: 12px; overflow-wrap: anywhere; }
+.session-root .session-set-cell,
+.session-root .session-set-check {
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  font-weight: 800;
+}
+.session-root .session-set-check { display: grid; place-items: center; }
+.session-set-check > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--session-muted);
+  border-radius: 50%;
+}
+.session-set-row[data-current="true"] .session-set-check > span { border-color: var(--lime); }
+.session-set-row[data-done="true"] .session-set-check > span { color: #141a0c; border-color: var(--lime); background: var(--lime); }
+.session-set-metrics { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; }
+.session-set-metrics .session-text { min-height: 44px; }
+.session-root .session-add-set {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  border: 1px dashed #46484c;
+  border-radius: 12px;
+  background: var(--session-surface);
+  color: var(--session-muted);
+  font-size: 13px;
+  font-weight: 750;
+}
+.session-table-clock, .session-card-stopwatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 9px;
+  align-items: center;
+  padding: 6px 9px;
+  border: 1px solid var(--session-border);
+  border-radius: 14px;
+  background: var(--session-surface);
+}
+.session-footer .session-table-clock { margin: 6px var(--session-inset) 9px; }
+.session-root .session-table-clock-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lime);
+  text-align: start;
+}
+.session-table-clock-time .session-digits { font-size: 25px; }
+.session-table-clock-time > span:first-child:not(.session-digits) { font-size: 12px; font-weight: 750; }
+.session-table-clock .session-controls,
+.session-card-stopwatch .session-controls { margin: 0; gap: 5px; }
+.session-table-clock .session-pill,
+.session-card-stopwatch .session-pill { min-width: auto; padding-inline: 8px; }
+.session-table-clock .session-progress { grid-column: 1 / -1; margin: 0 0 3px; }
+.session-drilldown li > button,
+.session-catalog li > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.session-catalog li small { display: block; color: var(--session-muted); font-size: 12px; }
+.session-catalog li svg { flex: none; }
+.session-exercise-menu { display: grid; }
+.session-exercise-menu button { min-height: 44px; padding: 6px 3px; border: 0; border-bottom: 1px solid var(--session-border); background: transparent; text-align: start; }
+.session-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 369px) {
   .session-root { --session-inset: 12px; }
   .session-top { gap: 6px; }
